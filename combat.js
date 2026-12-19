@@ -13,6 +13,7 @@ function spawnImpactParticles(positionX, positionY, color) {
 
 // Create a projectile and play its firing sound.
 function fireProjectile(actorEntity, hostile = false, speed = 450, color = '#ffd18c', damage = 0.5) {
+  let validDamage = Number.isFinite(damage) && damage > 0 ? damage : 0.5;
   let positionX = actorEntity.positionX + actorEntity.width / 2,
     positionY = actorEntity.positionY + actorEntity.height * 0.45,
     velocityY = 0;
@@ -33,15 +34,16 @@ function fireProjectile(actorEntity, hostile = false, speed = 450, color = '#ffd
     life: 2.5,
     hostile,
     color,
-    damage,
+    damage: validDamage,
   });
   playSound(hostile ? 180 : 520, 0.06);
 }
 
 // Apply damage to an actor and handle swapping or defeat.
-function damagePlayer(actorEntity) {
+function damagePlayer(actorEntity, damageAmount = 0.5) {
   if (actorEntity.invulnerabilityTime > 0 || actorEntity.lives <= 0) return;
-  actorEntity.lives = Math.max(0, actorEntity.lives - 0.5);
+  let validDamage = Number.isFinite(damageAmount) && damageAmount > 0 ? damageAmount : 0.5;
+  actorEntity.lives = Math.max(0, actorEntity.lives - validDamage);
   actorEntity.invulnerabilityTime = 1.5;
   spawnImpactParticles(actorEntity.positionX, actorEntity.positionY, '#ff577d');
   playSound(100, 0.25);
@@ -49,12 +51,11 @@ function damagePlayer(actorEntity) {
     if (partner && partner.lives > 0 && actorEntity === activePlayer) {
       [activePlayer, partner] = [partner, activePlayer];
       showNotice('À toi de terminer !');
+    } else if (mode === 'battle') {
+      return;
     } else if (!partner || (activePlayer.lives <= 0 && partner.lives <= 0)) {
       playMusic('defeat');
-      showMessageScreen('Mission échouée', 'Moka refuse de rentrer. Réessaie !', [
-        ['Rejouer le niveau', () => startLevel(currentLevelIndex)],
-        ['Menu', menu],
-      ]);
+      respawnAfterDefeat();
     }
   }
 }
@@ -81,6 +82,10 @@ function damageEnemy(enemyActor, damageAmount) {
         positionY: enemyActor.positionY + enemyActor.height / 2 - 12,
         width: 24,
         height: 24,
+        velocityY: -180,
+        floatTime: 0,
+        grounded: false,
+        groundedVisualOffset: 0,
         healing: 1,
         collected: false,
       });
