@@ -229,10 +229,7 @@ function advanceBattleTurn(message) {
     loseBossBattle();
     return;
   }
-  let livingActors = [activePlayer, partner].filter((actorEntity) => actorEntity.lives > 0);
-  if (livingActors.length === 1) {
-    activePlayer = livingActors[0];
-  } else if (livingActors.length === 2) {
+  if (partner.lives > 0) {
     [activePlayer, partner] = [partner, activePlayer];
   }
   battleState.resolving = false;
