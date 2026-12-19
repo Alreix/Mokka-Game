@@ -1,0 +1,123 @@
+// Spawn particles for impact and damage effects.
+function spawnImpactParticles(positionX, positionY, color) {
+  for (let index = 0; index < 14; index++)
+    particles.push({
+      positionX,
+      positionY,
+      velocityX: (Math.random() - 0.5) * 260,
+      velocityY: -Math.random() * 180,
+      life: 0.3 + Math.random() * 0.4,
+      color,
+    });
+}
+
+// Create a projectile and play its firing sound.
+function fireProjectile(actorEntity, hostile = false, speed = 450, color = '#ffd18c', damage = 0.5) {
+  let positionX = actorEntity.positionX + actorEntity.width / 2,
+    positionY = actorEntity.positionY + actorEntity.height * 0.45,
+    velocityY = 0;
+  if (hostile && activePlayer) {
+    let targetTop = activePlayer.positionY - (activePlayer.isCrouching ? activePlayer.standingHeight - activePlayer.crouchingHeight : 0),
+      targetX = activePlayer.positionX + activePlayer.width / 2,
+      targetY = targetTop + activePlayer.standingHeight * 0.2,
+      flightTime = Math.max(0.1, Math.abs(targetX - positionX) / Math.max(speed, 1));
+    velocityY = (targetY - positionY) / flightTime;
+  }
+  projectiles.push({
+    positionX,
+    positionY,
+    width: 12,
+    height: 9,
+    velocityX: actorEntity.direction * speed,
+    velocityY,
+    life: 2.5,
+    hostile,
+    color,
+    damage,
+  });
+  playSound(hostile ? 180 : 520, 0.06);
+}
+
+// Apply damage to an actor and handle swapping or defeat.
+function damagePlayer(actorEntity) {
+  if (actorEntity.invulnerabilityTime > 0 || actorEntity.lives <= 0) return;
+  actorEntity.lives = Math.max(0, actorEntity.lives - 0.5);
+  actorEntity.invulnerabilityTime = 1.5;
+  spawnImpactParticles(actorEntity.positionX, actorEntity.positionY, '#ff577d');
+  playSound(100, 0.25);
+  if (actorEntity.lives === 0) {
+    if (partner && partner.lives > 0 && actorEntity === activePlayer) {
+      [activePlayer, partner] = [partner, activePlayer];
+      showNotice('À toi de terminer !');
+    } else if (!partner || (activePlayer.lives <= 0 && partner.lives <= 0)) {
+      playMusic('defeat');
+      showMessageScreen('Mission échouée', 'Moka refuse de rentrer. Réessaie !', [
+        ['Rejouer le niveau', () => startLevel(currentLevelIndex)],
+        ['Menu', menu],
+      ]);
+    }
+  }
+}
+
+// Apply damage to an enemy when it is vulnerable.
+function damageEnemy(enemyActor, damageAmount) {
+  if (enemyActor.health <= 0) return;
+  if (enemyActor.id === 'lord' && mode !== 'battle' && (bossShieldActive || enemyActor.stunTime <= 0)) {
+    showNotice('Désactive le bouclier avec Coline, puis étourdis Moka avec Alex !');
+    return;
+  }
+  enemyActor.health -= damageAmount;
+  enemyActor.attackWindup = 0;
+  enemyActor.state = 'hurt';
+  enemyActor.hurtTime = 0.24;
+  enemyActor.animationTime = 0;
+  spawnImpactParticles(enemyActor.positionX + enemyActor.width / 2, enemyActor.positionY + enemyActor.height / 2, '#ffd18c');
+  if (enemyActor.health <= 0) {
+    enemyActor.deathTime = 0.55;
+    enemyActor.state = 'death';
+    if (enemyActor.id !== 'lord')
+      heartPickups.push({
+        positionX: enemyActor.positionX + enemyActor.width / 2 - 12,
+        positionY: enemyActor.positionY + enemyActor.height / 2 - 12,
+        width: 24,
+        height: 24,
+        healing: 1,
+        collected: false,
+      });
+    if (enemyActor.id === 'miaougpt') {
+      bossShieldActive = false;
+      showNotice('MiaouGPT hors service !');
+    }
+    playSound(260, 0.15);
+  }
+}
+
+// Trigger the active character's special attack.
+function activateSpecialPower() {
+  if (activePlayer.cooldown > 0) return;
+  activePlayer.cooldown = 20;
+  activePlayer.attack = 0.6;
+  activePlayer.state = 'special';
+  activePlayer.animationTime = 0;
+  let isAlex = activePlayer.id === 'alex';
+  showNotice(isAlex ? 'PAR LA FORCE DE TONI… EWWW 🤌 !' : 'MAIS QUEL ENFOIRÉ !');
+  spawnImpactParticles(activePlayer.positionX + activePlayer.width / 2, activePlayer.positionY + 30, isAlex ? '#ffd36a' : '#d99aff');
+  playSound(isAlex ? 720 : 330, 0.4);
+  for (let enemyActor of enemies) {
+    if (enemyActor.health <= 0) continue;
+    if (currentLevelIndex !== 4 && Math.abs(enemyActor.positionX - activePlayer.positionX) > 480) continue;
+    if (isAlex) {
+      if (enemyActor.id !== 'lord' || !bossShieldActive) enemyActor.stunTime = 4;
+      enemyActor.attackWindup = 0;
+    } else {
+      if (enemyActor.id === 'lord') {
+        bossShieldActive = false;
+        enemyActor.stunTime = 0;
+      } else {
+        enemyActor.stunTime = 3;
+        damageEnemy(enemyActor, 1);
+      }
+    }
+  }
+}
+

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lord Moka — La révolte de MiaouGPT</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <div class="game-stage">
+      <canvas id="game" width="960" height="540"></canvas>
+      <section id="overlay" aria-label="Menu du jeu"></section>
+    </div>
+    <small>Niveaux 1 à 4 : ← → ou Q D, espace (double saut), S / ↓ s’accroupir, F tir, G mêlée, E pouvoir, P pause · Niveau final : flèches puis Entrée</small>
+  </main>
+  <!-- Classic scripts keep the game playable directly from the local filesystem. -->
+  <script src="config.js"></script>
+  <script src="assets.js"></script>
+  <script src="audio.js"></script>
+  <script src="ui.js"></script>
+  <script src="entities.js"></script>
+  <script src="combat.js"></script>
+  <script src="renderer.js"></script>
+  <script src="input.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

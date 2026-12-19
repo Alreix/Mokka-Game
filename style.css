@@ -1,0 +1,25 @@
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #100b18; color: #ffe9f3; font: 16px system-ui, sans-serif; }
+main { width: min(1200px, 100%); }
+.game-stage { position: relative; }
+canvas { display: block; width: 100%; background: #30213f; image-rendering: pixelated; }
+#overlay { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; background: #171020f5; padding: 24px; overflow: hidden; }
+#overlay.main-menu { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); place-content: stretch; align-items: center; padding: 0; background: radial-gradient(ellipse at left, #50304e, #100b18 75%); }
+.cover-art { width: 100%; height: 100%; min-height: 0; object-fit: contain; display: block; }
+.menu-content { padding: clamp(12px, 4vw, 48px); display: grid; gap: 12px; }
+h1 { font-size: clamp(25px, 5vw, 66px); line-height: 1; margin: 0; color: #ffd18c; text-shadow: 3px 4px #a33b73; }
+p { max-width: 620px; line-height: 1.6; white-space: pre-line; }
+.eyebrow { color: #e8a9cb; letter-spacing: .18em; font-size: .75rem; text-transform: uppercase; }
+button { background: #a44881; color: white; border: 1px solid #ef99c3; padding: 12px 24px; border-radius: 8px; font: inherit; cursor: pointer; }
+button:hover, button:focus-visible { background: #c15c9b; outline: 2px solid #ffd18c; }
+button:disabled { opacity: .4; cursor: default; }
+.test-level-button { background: #49365f; border-color: #b7a0d8; font-size: .9rem; }
+small { display: block; text-align: center; padding: 10px; color: #cbb5d8; }
+#overlay.story-screen, #overlay.ending-screen { background: #000; display: block; padding: 0; }
+.story-window { position: absolute; inset: 0 0 64px; overflow: hidden; mask-image: linear-gradient(transparent, black 12%, black 88%, transparent); }
+.story-crawl { position: absolute; top: 100%; left: 12%; width: 76%; color: #ffe2a5; font-size: clamp(15px, 2.4vw, 29px); line-height: 1.65; text-align: center; animation: story-scroll 62s linear forwards; }
+.story-crawl p { max-width: none; margin: 0 0 1.5em; }
+.story-controls { position: absolute; bottom: 12px; right: 12px; left: 12px; display: flex; justify-content: center; gap: 10px; }
+@keyframes story-scroll { to { transform: translateY(calc(-100% - var(--story-window-height, 540px))); } }
+@media (prefers-reduced-motion: reduce) { .story-crawl { animation: none; position: static; width: auto; padding: 20px; } .story-window { overflow: auto; mask-image: none; } }
+.cover-art { position: absolute; left: 0; top: 0; width: 50%; } .menu-content { grid-column: 2; }

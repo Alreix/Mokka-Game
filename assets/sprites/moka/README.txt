@@ -1,0 +1,1 @@
+Déposer ici les planches PNG horizontales définies dans assets.js. Fond transparent, cellules de taille identique.
