@@ -595,7 +595,7 @@ function renderGame() {
     drawText('SORTIE', worldWidth - 95, 338, 15);
   }
   for (let enemyActor of enemies) drawEnemy(enemyActor);
-  for (let pickup of heartPickups) drawText('♥', pickup.positionX, pickup.positionY + 20, 24, '#ff577d');
+  for (let pickup of heartPickups) drawText('♥', pickup.positionX, pickup.positionY + 20 + (pickup.groundedVisualOffset || 0), 24, '#ff577d');
   if (partner) drawActor(partner);
   if (activePlayer) drawActor(activePlayer);
   for (let projectile of projectiles) drawRectangle(projectile.positionX, projectile.positionY, projectile.width, projectile.height, projectile.color);

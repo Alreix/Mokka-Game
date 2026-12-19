@@ -96,6 +96,18 @@ function stopMusic() {
   }
 }
 
+function suspendAudio() {
+  const context = getAudioContext();
+  if (!context || context.state === 'suspended') return;
+  context.suspend().catch((error) => console.warn('Could not suspend audio:', error));
+}
+
+function resumeAudio() {
+  const context = getAudioContext();
+  if (!context || context.state === 'running') return;
+  context.resume().catch((error) => console.warn('Could not resume audio:', error));
+}
+
 function playMusic(trackName) {
   const track = musicTracks[trackName];
   if (!track) {
