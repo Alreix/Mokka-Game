@@ -29,6 +29,7 @@ function startLevel(index) {
       phase: 'select',
       phaseRemaining: 0,
       payload: null,
+      actionRects: [],
       message: 'Lord Moka vous défie ! Au tour d’Alex.',
     };
   } else {
@@ -228,12 +229,12 @@ function advanceBattleTurn(message) {
     loseBossBattle();
     return;
   }
-  if (activePlayer.lives <= 0) {
+  let livingActors = [activePlayer, partner].filter((actorEntity) => actorEntity.lives > 0);
+  if (livingActors.length === 1) {
+    activePlayer = livingActors[0];
+  } else if (livingActors.length === 2) {
     [activePlayer, partner] = [partner, activePlayer];
-  } else if (partner.lives <= 0) {
-    activePlayer = activePlayer.lives > 0 ? activePlayer : partner;
   }
-  if (activePlayer.lives <= 0 && partner.lives > 0) [activePlayer, partner] = [partner, activePlayer];
   battleState.resolving = false;
   battleState.phase = 'select';
   battleState.phaseRemaining = 0;
@@ -273,7 +274,7 @@ function resolveBossCounter() {
   if (battleState.payload.bossIsStunned) return;
   if (boss.stunTime > 0) {
     boss.stunTime = 0;
-    advanceBattleTurn(`${battleState.payload.message} Lord Moka est étourdi.`);
+    battleState.payload.message += ' Lord Moka est étourdi.';
     return;
   }
   battleState.bossTurns++;
