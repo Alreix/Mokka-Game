@@ -12,12 +12,12 @@ function spawnImpactParticles(positionX, positionY, color) {
 }
 
 // Create a projectile and play its firing sound.
-function fireProjectile(actorEntity, hostile = false, speed = 450, color = '#ffd18c', damage = 0.5) {
+function fireProjectile(actorEntity, hostile = false, speed = 450, color = '#ffd18c', damage = 0.5, options = {}) {
   let validDamage = Number.isFinite(damage) && damage > 0 ? damage : 0.5;
   let positionX = actorEntity.positionX + actorEntity.width / 2,
     positionY = actorEntity.positionY + actorEntity.height * 0.45,
     velocityY = 0;
-  if (hostile && activePlayer) {
+  if (hostile && activePlayer && options.velocityY === undefined) {
     let targetTop = activePlayer.positionY - (activePlayer.isCrouching ? activePlayer.standingHeight - activePlayer.crouchingHeight : 0),
       targetX = activePlayer.positionX + activePlayer.width / 2,
       targetY = targetTop + activePlayer.standingHeight * 0.2,
@@ -25,13 +25,14 @@ function fireProjectile(actorEntity, hostile = false, speed = 450, color = '#ffd
     velocityY = (targetY - positionY) / flightTime;
   }
   projectiles.push({
-    positionX,
-    positionY,
-    width: 12,
-    height: 9,
-    velocityX: actorEntity.direction * speed,
-    velocityY,
-    life: 2.5,
+    positionX: options.positionX ?? positionX,
+    positionY: options.positionY ?? positionY,
+    width: options.width ?? 12,
+    height: options.height ?? 9,
+    velocityX: options.velocityX ?? actorEntity.direction * speed,
+    velocityY: options.velocityY ?? velocityY,
+    gravity: options.gravity ?? 0,
+    life: options.life ?? 2.5,
     hostile,
     color,
     damage: validDamage,
@@ -66,15 +67,17 @@ function damageEnemy(enemyActor, damageAmount) {
     showNotice('Désactive le bouclier avec Coline, puis étourdis Moka avec Alex !');
     return;
   }
-  enemyActor.health -= damageAmount;
+  enemyActor.health = Math.max(0, enemyActor.health - damageAmount);
+  const platformEnemy = Boolean(ENEMY_BEHAVIORS[enemyActor.id]);
+  if (platformEnemy) interruptEnemyAttack(enemyActor, enemyActor.health <= 0 ? 'death' : 'hurt');
   enemyActor.attackWindup = 0;
-  enemyActor.state = 'hurt';
+  if (!platformEnemy) enemyActor.state = 'hurt';
   enemyActor.hurtTime = 0.24;
-  enemyActor.animationTime = 0;
+  if (!platformEnemy) enemyActor.animationTime = 0;
   spawnImpactParticles(enemyActor.positionX + enemyActor.width / 2, enemyActor.positionY + enemyActor.height / 2, '#ffd18c');
   if (enemyActor.health <= 0) {
     enemyActor.deathTime = 0.55;
-    enemyActor.state = 'death';
+    if (!platformEnemy) enemyActor.state = 'death';
     if (enemyActor.id !== 'lord')
       heartPickups.push({
         positionX: enemyActor.positionX + enemyActor.width / 2 - 12,
@@ -113,6 +116,7 @@ function activateSpecialPower() {
     if (isAlex) {
       if (enemyActor.id !== 'lord' || !bossShieldActive) enemyActor.stunTime = 4;
       enemyActor.attackWindup = 0;
+      if (enemyActor.id !== 'lord') interruptEnemyAttack(enemyActor, 'stunned');
     } else {
       if (enemyActor.id === 'lord') {
         bossShieldActive = false;
@@ -120,6 +124,7 @@ function activateSpecialPower() {
       } else {
         enemyActor.stunTime = 3;
         damageEnemy(enemyActor, 1);
+        if (enemyActor.health > 0) interruptEnemyAttack(enemyActor, 'stunned');
       }
     }
   }

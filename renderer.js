@@ -12,7 +12,8 @@ function drawText(message, positionX, positionY, size = 18, color = '#fff', maxW
     context.font = `bold ${size}px system-ui`;
   }
   context.fillStyle = color;
-  context.fillText(message, positionX, positionY, maxWidth);
+  if (Number.isFinite(maxWidth)) context.fillText(message, positionX, positionY, maxWidth);
+  else context.fillText(message, positionX, positionY);
 }
 
 // Draw full, half, or empty hearts for a player's current health.
@@ -63,10 +64,51 @@ function drawActor(actorEntity) {
   if (actorEntity.attack > 0) drawRectangle(positionX + (actorEntity.direction > 0 ? 34 : -12), positionY + 32, 20, 7, '#ffe29a');
 }
 
+// Show the locked attack path before it becomes dangerous.
+function drawEnemyWarning(enemyActor) {
+  if (!ENEMY_BEHAVIORS[enemyActor.id]) return;
+  const area = enemyActor.warningArea || enemyActor.attackArea;
+  const color = ATTACK_COLORS[enemyActor.id];
+  context.save();
+  if (area) {
+    context.globalAlpha = enemyActor.aiState === 'windup' ? 0.26 : 0.18;
+    drawRectangle(area.positionX, area.positionY, area.width, area.height, color);
+    context.globalAlpha = 0.7;
+    context.strokeStyle = color;
+    context.lineWidth = 2;
+    context.strokeRect(area.positionX, area.positionY, area.width, area.height);
+    if (enemyActor.aiState === 'windup' && CHARGE_SPEEDS[enemyActor.id]) {
+      context.font = 'bold 20px system-ui';
+      context.fillStyle = color;
+      context.fillText(enemyActor.direction > 0 ? '▶' : '◀', enemyCenterX(enemyActor) - 10, enemyActor.positionY - 12);
+    }
+  } else if (enemyActor.aiState === 'windup') {
+    context.strokeStyle = color;
+    context.lineWidth = 2;
+    context.globalAlpha = 0.75;
+    context.setLineDash([6, 5]);
+    const sourceX = enemyCenterX(enemyActor);
+    const sourceY = enemyCenterY(enemyActor);
+    const angle = Math.atan2(enemyActor.attackTargetY - sourceY, enemyActor.attackTargetX - sourceX);
+    const distance = Math.min(230, Math.hypot(enemyActor.attackTargetX - sourceX, enemyActor.attackTargetY - sourceY));
+    for (const offset of enemyActor.id === 'printer' ? [-12, 0, 12] : [0]) {
+      const direction = angle + offset * Math.PI / 180;
+      context.beginPath();
+      context.moveTo(sourceX, sourceY);
+      context.lineTo(sourceX + Math.cos(direction) * distance, sourceY + Math.sin(direction) * distance);
+      context.stroke();
+    }
+  }
+  context.restore();
+}
+
 // Draw an enemy with a health bar and the boss shield.
 function drawEnemy(enemyActor) {
   if (enemyActor.health <= 0 && enemyActor.deathTime <= 0) return;
-  if (!drawSpriteFrame(context, enemyActor.id, enemyActor.state, enemyActor.animationTime, enemyActor.positionX, enemyActor.positionY, enemyActor.width, enemyActor.height, enemyActor.direction)) {
+  drawEnemyWarning(enemyActor);
+  const animationTime = enemyActor.state === 'attack' && ENEMY_BEHAVIORS[enemyActor.id]
+    ? Math.min(enemyActor.animationTime, 3 / 8) : enemyActor.animationTime;
+  if (!drawSpriteFrame(context, enemyActor.id, enemyActor.state, animationTime, enemyActor.positionX, enemyActor.positionY, enemyActor.width, enemyActor.height, enemyActor.direction)) {
     let positionX = enemyActor.positionX,
       positionY = enemyActor.positionY;
     if (enemyActor.id === 'lord') {
@@ -675,7 +717,7 @@ function renderGame() {
       drawText(`${partner.id.toUpperCase()}`, 735, 49, 16);
       drawHearts(partner, 800, 49);
     }
-    else drawText(`Ennemis : ${enemies.filter((enemyActor) => enemyActor.health > 0).length}`, 770, 49, 16);
+    else drawText(`Ennemis à zigouiller : ${enemies.filter((enemyActor) => enemyActor.health > 0).length}`, 770, 49, 16);
     if (gameTime < noticeUntil) {
       drawRectangle(60, 77, 840, 38, '#20152ee8');
       drawText(notice, 75, 102, 16, '#ffe1a0', 810);
