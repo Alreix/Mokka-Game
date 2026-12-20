@@ -12,7 +12,11 @@ function drawText(message, positionX, positionY, size = 18, color = '#fff', maxW
     context.font = `bold ${size}px system-ui`;
   }
   context.fillStyle = color;
+  if (Number.isFinite(maxWidth)) {
   context.fillText(message, positionX, positionY, maxWidth);
+} else {
+  context.fillText(message, positionX, positionY);
+}
 }
 
 // Draw full, half, or empty hearts for a player's current health.
@@ -145,7 +149,11 @@ function drawBattleText(message, positionX, positionY, size = 14, color = '#2824
     context.font = `bold ${size}px monospace`;
   }
   context.fillStyle = color;
+  if (Number.isFinite(maxWidth)) {
   context.fillText(message, positionX, positionY, maxWidth);
+} else {
+  context.fillText(message, positionX, positionY);
+}
 }
 
 function drawBattleHealthBar(positionX, positionY, width, health, maxHealth, color) {
