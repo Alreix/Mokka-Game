@@ -31,10 +31,13 @@ canvas {
   text-align: center;
   background: #171020f5;
   padding: 24px;
-  overflow: hidden;
+  overflow-y: auto;
+  align-content: safe center;
+  justify-items: center;
 }
 #overlay.main-menu {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  overflow-y: auto;
   place-content: stretch;
   align-items: center;
   padding: 0;
@@ -51,6 +54,8 @@ canvas {
   padding: clamp(12px, 4vw, 48px);
   display: grid;
   gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 h1 {
   font-size: clamp(25px, 5vw, 66px);
@@ -58,11 +63,14 @@ h1 {
   margin: 0;
   color: #ffd18c;
   text-shadow: 3px 4px #a33b73;
+  overflow-wrap: anywhere;
 }
 p {
   max-width: 620px;
   line-height: 1.6;
   white-space: pre-line;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 .eyebrow {
   color: #e8a9cb;
@@ -78,6 +86,9 @@ button {
   border-radius: 8px;
   font: inherit;
   cursor: pointer;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 button:hover, button:focus-visible {
   background: #c15c9b;
@@ -100,9 +111,24 @@ small {
 }
 
 /* Shared cinematic presentation */
+html.cinematic-active, body.cinematic-active {
+  overflow: hidden;
+}
+body.cinematic-active canvas, body.cinematic-active main > small {
+  visibility: hidden;
+}
 #overlay.cinematic-screen {
-  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-content: stretch;
+  justify-content: stretch;
+  justify-items: stretch;
   padding: 0;
+  overflow: hidden;
   background: #020307;
   isolation: isolate;
 }
@@ -126,33 +152,30 @@ small {
   animation: cinematic-stars 100s linear infinite reverse;
 }
 .cinematic-window {
-  position: absolute;
-  inset: 0 0 64px;
+  position: relative;
+  grid-row: 1;
+  min-height: 0;
+  width: 100%;
   z-index: 1;
   overflow: hidden;
-  mask-image: linear-gradient(transparent, black 10%, black 87%, transparent);
-}
-.cinematic-perspective {
-  position: absolute;
-  inset: 0;
-  perspective: 850px;
+  mask-image: linear-gradient(transparent, black 8%, black 90%, transparent);
 }
 .cinematic-crawl {
   position: absolute;
-  top: 100%;
+  top: 0;
   left: 50%;
-  width: min(76%, 850px);
+  width: min(900px, calc(100% - 48px));
+  overflow-wrap: anywhere;
   color: #f5cb77;
   text-align: center;
-  transform-origin: center top;
-  animation: cinematic-scroll linear forwards;
 }
 .cinematic-text {
   max-width: none;
   margin: 0 0 1.5em;
-  font-size: clamp(16px, 2.2vw, 27px);
+  font-size: clamp(16px, 2.1vw, 27px);
   line-height: 1.65;
   text-shadow: 0 0 18px #a55c1640;
+  overflow-wrap: anywhere;
 }
 .cinematic-text--title {
   margin-bottom: .3em;
@@ -184,12 +207,25 @@ small {
   margin: 2.5em 0;
 }
 .cinematic-controls {
-  position: absolute;
+  position: relative;
+  grid-row: 2;
   z-index: 5;
-  bottom: 10px;
-  left: 10px;
-  right: 10px;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #08070de8 15%);
+}
+.cinematic-instructions {
+  color: #d7bd8a;
+  font-size: clamp(12px, 1.5vw, 16px);
+}
+.cinematic-buttons {
+  display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
 }
@@ -203,9 +239,12 @@ small {
   background: #463225;
 }
 .cinematic-dedication-card {
-  position: absolute;
+  position: relative;
+  grid-row: 1;
   z-index: 2;
-  inset: 0 8% 64px;
+  min-height: 0;
+  width: min(900px, calc(100% - 48px));
+  margin: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -237,9 +276,12 @@ small {
   display: none;
 }
 .cinematic-terminal {
-  position: absolute;
+  position: relative;
+  grid-row: 1;
   z-index: 2;
-  inset: 10% 8% 70px;
+  min-height: 0;
+  width: min(900px, calc(100% - 48px));
+  margin: auto;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -269,21 +311,18 @@ small {
 }
 
 /* Cinematic motion */
-@keyframes cinematic-scroll { from { transform: translateX(-50%) rotateX(10deg); } to { transform: translateX(-50%) translateY(calc(0px - var(--cinematic-travel))) rotateX(10deg); } }
 @keyframes cinematic-stars { to { transform: translateY(90px); } }
 @keyframes cinematic-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes cinematic-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes cinematic-blink { 50% { opacity: 0; } }
 @media (max-width: 600px) {
-  .cinematic-crawl { width: 88%; }
   .cinematic-controls button { font-size: .85rem; padding: 8px 10px; }
-  .cinematic-dedication-card { inset-inline: 5%; }
 }
 @media (prefers-reduced-motion: reduce) {
   #overlay.cinematic-screen::before, #overlay.cinematic-screen::after, .cinematic-cursor, .cinematic-dedication-card { animation: none; }
-  .cinematic-window { overflow: auto; mask-image: none; }
-  .cinematic-perspective { position: static; perspective: none; }
-  .cinematic-crawl { position: static; transform: none; width: min(90%, 850px); margin: 0 auto; padding: 24px 0 40px; animation: none; }
+  .cinematic-window { mask-image: none; }
+  .cinematic-window--manual { display: flex; align-items: center; justify-content: center; }
+  .cinematic-window--manual .cinematic-crawl { position: static; transform: none; }
 }
 .cover-art {
   position: absolute;
@@ -293,4 +332,15 @@ small {
 }
 .menu-content {
   grid-column: 2;
+}
+
+/* Keep the portrait and menu controls accessible in short viewports. */
+#overlay.main-menu .cover-art { position: static; width: 100%; max-height: 100%; }
+#overlay.main-menu .menu-content { grid-column: 2; align-content: center; max-height: 100%; overflow-y: auto; }
+@media (max-width: 600px) {
+  #overlay.main-menu { grid-template-columns: 35% minmax(0, 1fr); }
+  #overlay.main-menu .menu-content { padding: 8px; gap: 5px; }
+  #overlay.main-menu button { padding: 5px; font-size: .75rem; }
+  #overlay.main-menu h1 { font-size: clamp(17px, 4vw, 32px); }
+  #overlay.main-menu p { margin: 0; font-size: .75rem; }
 }

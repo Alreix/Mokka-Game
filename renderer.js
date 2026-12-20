@@ -5,10 +5,14 @@ function drawRectangle(positionX, positionY, width, height, color) {
 }
 
 // Draw bold text with the requested size and color.
-function drawText(message, positionX, positionY, size = 18, color = '#fff') {
+function drawText(message, positionX, positionY, size = 18, color = '#fff', maxWidth = Infinity) {
   context.font = `bold ${size}px system-ui`;
+  while (size > 10 && context.measureText(message).width > maxWidth) {
+    size--;
+    context.font = `bold ${size}px system-ui`;
+  }
   context.fillStyle = color;
-  context.fillText(message, positionX, positionY);
+  context.fillText(message, positionX, positionY, maxWidth);
 }
 
 // Draw full, half, or empty hearts for a player's current health.
@@ -30,8 +34,8 @@ function drawHearts(actorEntity, positionX, positionY) {
 
 // Draw an actor using actorEntity loaded sprite or the fallback shape.
 function drawActor(actorEntity) {
-  if (actorEntity.lives <= 0) return;
-  if (actorEntity.invulnerabilityTime > 0 && Math.floor(gameTime * 12) % 2) return;
+  if (actorEntity.lives <= 0 && actorEntity.state !== 'death') return;
+  if (actorEntity.lives > 0 && actorEntity.invulnerabilityTime > 0 && Math.floor(gameTime * 12) % 2) return;
   let animation = actorEntity.isCrouching ? 'crouch' : actorEntity.state;
   if (drawSpriteFrame(context, actorEntity.id, animation, actorEntity.animationTime, actorEntity.positionX - 10, actorEntity.positionY - 8, actorEntity.width + 20, actorEntity.height + 8, actorEntity.direction)) return;
   let positionX = actorEntity.positionX,
@@ -134,10 +138,14 @@ function drawBattlePanel(positionX, positionY, width, height, backgroundColor = 
   context.strokeRect(positionX + 7, positionY + 7, width - 14, height - 14);
 }
 
-function drawBattleText(message, positionX, positionY, size = 14, color = '#28243a') {
+function drawBattleText(message, positionX, positionY, size = 14, color = '#28243a', maxWidth = Infinity) {
   context.font = `bold ${size}px monospace`;
+  while (size > 9 && context.measureText(message).width > maxWidth) {
+    size--;
+    context.font = `bold ${size}px monospace`;
+  }
   context.fillStyle = color;
-  context.fillText(message, positionX, positionY);
+  context.fillText(message, positionX, positionY, maxWidth);
 }
 
 function drawBattleHealthBar(positionX, positionY, width, health, maxHealth, color) {
@@ -210,23 +218,27 @@ function drawBattleLord(boss, positionX, positionY, width, height) {
 }
 
 function drawBattleMessage(message, positionX, positionY, maxWidth) {
-  context.font = 'bold 12px monospace';
-  context.fillStyle = '#28243a';
-  let words = message.split(' ');
-  let line = '';
+  const words = message.split(/\s+/);
   let lines = [];
-  for (let word of words) {
-    let candidate = line ? `${line} ${word}` : word;
-    if (line && context.measureText(candidate).width > maxWidth) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = candidate;
+  let fontSize = 12;
+  do {
+    context.font = `bold ${fontSize}px monospace`;
+    lines = [];
+    let line = '';
+    for (const word of words) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (line && context.measureText(candidate).width > maxWidth) {
+        lines.push(line);
+        line = word;
+      } else line = candidate;
     }
-  }
-  if (line) lines.push(line);
-  lines.slice(0, 2).forEach((messageLine, index) => {
-    context.fillText(messageLine, positionX, positionY + index * 15);
+    if (line) lines.push(line);
+    if (lines.length <= 3) break;
+    fontSize--;
+  } while (fontSize >= 9);
+  context.fillStyle = '#28243a';
+  lines.forEach((text, index) => {
+    context.fillText(text, positionX, positionY + index * 14, maxWidth);
   });
 }
 
@@ -289,7 +301,7 @@ function renderBossBattle() {
       ? '#235d76'
       : '#87355f';
   drawBattlePanel(42, 331, 521, 38, turnPanelColor);
-  drawBattleText(turnLabel, 52, 357, 16, turnTextColor);
+  drawBattleText(turnLabel, 52, 357, 16, turnTextColor, 500);
   drawBattleMessage(battleState.message, 42, 385, 521);
 
   let actionLabels = [
@@ -315,7 +327,7 @@ function renderBossBattle() {
     context.lineWidth = isSelected ? 3 : 2;
     context.strokeRect(rect.positionX + 1, rect.positionY + 1, rect.width - 2, rect.height - 2);
     drawBattleText(isSelected ? '>' : ' ', positionX + 2, positionY - 3, 15, '#a44881');
-    drawBattleText(actionLabel, positionX + 22, positionY - 3, 14);
+    drawBattleText(actionLabel, positionX + 22, positionY - 3, 14, '#28243a', rect.width - 35);
   });
   drawBattleText('Clic ou Flèches puis Entrée', 42, 526, 14, '#55515c');
 
@@ -650,7 +662,7 @@ function renderGame() {
   context.restore();
   if (activePlayer) {
     drawRectangle(0, 0, VIEWPORT_WIDTH, 66, '#1b142c');
-    drawText(`${currentLevelIndex + 1}/5  ${levels[currentLevelIndex][0]}`, 18, 23, 17, '#ffd18c');
+    drawText(`${currentLevelIndex + 1}/5  ${levels[currentLevelIndex][0]}`, 18, 23, 17, '#ffd18c', 924);
     drawText(`${activePlayer.id.toUpperCase()}`, 18, 49, 17);
     drawHearts(activePlayer, 75, 49);
     drawText(`Pouvoir : ${activePlayer.cooldown > 0 ? Math.ceil(activePlayer.cooldown) + ' s' : 'PRÊT'}`, 150, 49, 17);
@@ -662,7 +674,7 @@ function renderGame() {
     else drawText(`Ennemis : ${enemies.filter((enemyActor) => enemyActor.health > 0).length}`, 770, 49, 16);
     if (gameTime < noticeUntil) {
       drawRectangle(60, 77, 840, 38, '#20152ee8');
-      drawText(notice, 75, 102, 16, '#ffe1a0');
+      drawText(notice, 75, 102, 16, '#ffe1a0', 810);
     }
   }
 }
