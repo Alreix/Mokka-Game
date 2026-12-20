@@ -45,6 +45,8 @@ function startLevel(index) {
         enemyActor.positionY = platform[0] - enemyActor.height;
         enemyActor.origin = enemyActor.positionX;
         enemyActor.isSentry = true;
+        enemyActor.platformMinX = 220 + platformIndex * 250;
+        enemyActor.platformMaxX = enemyActor.platformMinX + platform[1] - enemyActor.width;
       }
       enemies.push(enemyActor);
     }
@@ -72,7 +74,7 @@ function createLevelSnapshot() {
   levelSnapshot = {
     activePlayer: { ...createPlayer(levels[currentLevelIndex][1], 80) },
     partner: currentLevelIndex === 4 ? { ...createPlayer('coline', 140) } : null,
-    enemies: enemies.map((enemyActor) => ({ ...enemyActor })),
+    enemies: enemies.map(snapshotPlatformEnemy),
     platforms: platforms.map((platform) => ({ ...platform })),
   };
 }
@@ -128,7 +130,7 @@ function respawnAfterDefeat() {
     partner.invulnerabilityTime = 2;
     partner.state = 'idle';
   }
-  enemies = levelSnapshot.enemies.map((enemyActor) => ({ ...enemyActor }));
+  enemies = levelSnapshot.enemies.map(snapshotPlatformEnemy);
   platforms = levelSnapshot.platforms.map((platform) => ({ ...platform }));
   projectiles = [];
   heartPickups = [];
@@ -600,67 +602,16 @@ function updateGame(deltaTime) {
   showNotice('Checkpoint !');
 
   }
-  for (let enemyActor of enemies) {
-    enemyActor.animationTime += deltaTime;
-    if (enemyActor.health <= 0) {
-      enemyActor.deathTime -= deltaTime;
-      continue;
-    }
-    enemyActor.attackTime = Math.max(0, enemyActor.attackTime - deltaTime);
-    enemyActor.hurtTime = Math.max(0, enemyActor.hurtTime - deltaTime);
-    enemyActor.stunTime = Math.max(0, enemyActor.stunTime - deltaTime);
-    if (enemyActor.stunTime > 0) {
-      enemyActor.state = enemyActor.hurtTime > 0 ? 'hurt' : 'idle';
-      continue;
-    }
-    if (enemyActor.hurtTime > 0) {
-      enemyActor.state = 'hurt';
-      continue;
-    }
-    if (Math.abs(enemyActor.positionX - activePlayer.positionX) > 800) {
-      enemyActor.attackWindup = 0;
-      continue;
-    }
-    enemyActor.direction = Math.sign(activePlayer.positionX - enemyActor.positionX) || 1;
-    enemyActor.cooldown -= deltaTime;
-    if (enemyActor.attackWindup > 0) {
-      enemyActor.attackWindup = Math.max(0, enemyActor.attackWindup - deltaTime);
-      if (enemyActor.attackWindup === 0) fireProjectile(enemyActor, true, 200, '#ff758d');
-    }
-    enemyActor.state = enemyActor.attackTime > 0 ? 'attack' : 'run';
-    let isFast = ['mower', 'vacuum', 'scooter'].includes(enemyActor.id);
-    let isMelee = isFast || enemyActor.id === 'zombie';
-    let distanceToPlayer = Math.abs(enemyActor.positionX - activePlayer.positionX);
-    if (!enemyActor.isSentry && distanceToPlayer > (isMelee ? 24 : 180)) enemyActor.positionX += enemyActor.direction * (isFast ? 125 : 55) * deltaTime;
-    if (enemyActor.isFlying) enemyActor.positionY = 310 + Math.sin(gameTime * 2 + enemyActor.origin) * 45;
-    if (!isMelee && distanceToPlayer < 500 && enemyActor.cooldown <= 0) {
-      enemyActor.cooldown = 3.2 + Math.random() * 0.6;
-      enemyActor.state = 'attack';
-      enemyActor.attackTime = 0.5;
-      enemyActor.attackWindup = 0.32;
-      enemyActor.animationTime = 0;
-    }
-    enemyActor.positionX = Math.max(0, Math.min(worldWidth - enemyActor.width, enemyActor.positionX));
-    for (let actorEntity of [activePlayer, partner].filter(Boolean)) {
-      if (actorEntity.lives <= 0 || !rectanglesOverlap(actorEntity, enemyActor)) continue;
-      if (enemyActor.isContactDangerous && enemyActor.cooldown <= 0 && enemyActor.attackTime <= 0) {
-        enemyActor.cooldown = 1.2;
-        enemyActor.state = 'attack';
-        enemyActor.attackTime = 0.5;
-        enemyActor.animationTime = 0;
-        enemyActor.contactDamageApplied = false;
-      }
-      if (enemyActor.isContactDangerous && enemyActor.attackTime > 0 && !enemyActor.contactDamageApplied) {
-        enemyActor.contactDamageApplied = true;
-        damagePlayer(actorEntity);
-        if (mode !== 'play') return;
-      }
-    }
-  }
+  updatePlatformEnemies(deltaTime);
+  if (mode !== 'play') return;
   for (let projectile of projectiles) {
     projectile.positionX += projectile.velocityX * deltaTime;
-    projectile.positionY += projectile.velocityY * deltaTime;
+    projectile.positionY += projectile.velocityY * deltaTime + (projectile.gravity || 0) * deltaTime * deltaTime / 2;
+    projectile.velocityY += (projectile.gravity || 0) * deltaTime;
     projectile.life -= deltaTime;
+    if (projectile.positionX < -100 || projectile.positionX > worldWidth + 100 ||
+        projectile.positionY < -200 || projectile.positionY > FLOOR_Y + 160) projectile.life = 0;
+    if (projectile.life <= 0) continue;
     if (projectile.hostile) {
       for (let actorEntity of [activePlayer, partner].filter(Boolean))
         if (actorEntity.lives > 0 && rectanglesOverlap(projectile, actorEntity)) {
