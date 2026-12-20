@@ -74,13 +74,34 @@ function createLevelSnapshot() {
   };
 }
 
+// Keep the final death frame visible before opening the persistent Game Over screen.
+let defeatAnimationRemaining = 0;
+function beginPlatformDefeat(actorEntity) {
+  if (mode !== 'play') return;
+  mode = 'defeat-animation';
+  actorEntity.lives = 0;
+  actorEntity.state = 'death';
+  actorEntity.animationTime = 0;
+  actorEntity.attack = 0;
+  actorEntity.velocityX = 0;
+  heldKeys.clear();
+  pressedKeys.clear();
+  const deathSheet = spriteSheets.get(`${actorEntity.id}/death`);
+  defeatAnimationRemaining = deathSheet?.image?.complete && deathSheet.image.naturalWidth
+    ? deathSheet.frameCount / deathSheet.framesPerSecond + 0.15 : 0.55;
+  playMusic('defeat');
+}
+
 function respawnAfterDefeat() {
   if (!levelSnapshot) {
     startLevel(currentLevelIndex);
     return;
   }
   activePlayer = { ...levelSnapshot.activePlayer };
-  if (checkpoint !== 80) activePlayer.positionX = checkpoint;
+  activePlayer.positionX = Math.max(
+    0,
+    Math.min(checkpoint, worldWidth - activePlayer.width)
+  );
   activePlayer.positionY = FLOOR_Y - activePlayer.height;
   activePlayer.velocityX = 0;
   activePlayer.velocityY = 0;
@@ -112,9 +133,11 @@ function respawnAfterDefeat() {
   levelElapsed = 0;
   bossShieldActive = true;
   bossPhase = 1;
-  cameraOffset = 0;
+  cameraOffset = Math.max(0, Math.min(worldWidth - VIEWPORT_WIDTH, activePlayer.positionX - VIEWPORT_WIDTH * 0.38));
   heldKeys.clear();
   pressedKeys.clear();
+  mode = 'play';
+  overlay.style.display = 'none';
   playMusic(`level${currentLevelIndex + 1}`);
   showNotice('Protection temporaire !');
 }
@@ -229,10 +252,7 @@ function advanceBattleTurn(message) {
     loseBossBattle();
     return;
   }
-  let livingActors = [activePlayer, partner].filter((actorEntity) => actorEntity.lives > 0);
-  if (livingActors.length === 1) {
-    activePlayer = livingActors[0];
-  } else if (livingActors.length === 2) {
+  if (partner.lives > 0) {
     [activePlayer, partner] = [partner, activePlayer];
   }
   battleState.resolving = false;
@@ -442,6 +462,12 @@ function updateHeartPickups(deltaTime) {
 // Update menus, controls, actors, enemies, projectiles, and level progress.
 function updateGame(deltaTime) {
   gameTime += deltaTime;
+  if (mode === 'defeat-animation') {
+    activePlayer.animationTime += deltaTime;
+    defeatAnimationRemaining -= deltaTime;
+    if (defeatAnimationRemaining <= 0) showPlatformGameOver();
+    return;
+  }
   if (mode === 'battle') {
     updateBattle(deltaTime);
     return;
@@ -463,10 +489,6 @@ function updateGame(deltaTime) {
       ['Menu', menu],
     ]);
     return;
-  }
-  if (partner && pressedKeys.has('tab') && partner.lives > 0) {
-    [activePlayer, partner] = [partner, activePlayer];
-    showNotice(activePlayer.id === 'alex' ? 'Alex, à toi !' : 'Coline, à toi !');
   }
   if (activePlayer.isGrounded) activePlayer.jumpsRemaining = 2;
   for (let actorEntity of [activePlayer, partner].filter(Boolean)) {
@@ -518,23 +540,18 @@ function updateGame(deltaTime) {
   if (pressedKeys.has('e')) activateSpecialPower();
   applyPhysics(activePlayer, deltaTime);
   if (activePlayer.isGrounded) activePlayer.jumpsRemaining = 2;
-  if (partner && partner.lives > 0) {
-    let horizontalDistance = activePlayer.positionX - partner.positionX;
-    partner.velocityX = Math.abs(horizontalDistance) > 95 ? Math.sign(horizontalDistance) * 200 : 0;
-    if (partner.velocityX) partner.direction = Math.sign(horizontalDistance);
-    if (activePlayer.positionY + 30 < partner.positionY && partner.isGrounded) partner.velocityY = -550;
-    partner.state = partner.velocityX ? 'run' : 'idle';
-    applyPhysics(partner, deltaTime);
-  }
   for (let hazard of levelHazards[currentLevelIndex]) {
     if (!isHazardActive(hazard)) continue;
     if (hazard.type === 'electric-floor' && (!activePlayer.isGrounded || activePlayer.positionY + activePlayer.height < FLOOR_Y - 1)) continue;
     if (hazard.type === 'wifi-pulse' && activePlayer.isCrouching) continue;
     if (rectanglesOverlap(activePlayer, hazard)) damagePlayer(activePlayer);
+    if (mode !== 'play') return;
   }
   if (currentLevelIndex !== 4 && activePlayer.positionX > 1750 && checkpoint === 80) {
-    checkpoint = 1750;
-    showNotice('Checkpoint !');
+  checkpoint = 1750;
+  createLevelSnapshot();
+  showNotice('Checkpoint !');
+
   }
   for (let enemyActor of enemies) {
     enemyActor.animationTime += deltaTime;
@@ -567,47 +584,14 @@ function updateGame(deltaTime) {
     let isFast = ['mower', 'vacuum', 'scooter'].includes(enemyActor.id);
     let isMelee = isFast || enemyActor.id === 'zombie';
     let distanceToPlayer = Math.abs(enemyActor.positionX - activePlayer.positionX);
-    if (enemyActor.id === 'lord') {
-      let nextPhase = enemyActor.health <= 12 ? 3 : enemyActor.health <= 24 ? 2 : 1;
-      if (nextPhase !== bossPhase) {
-        bossPhase = nextPhase;
-        bossShieldActive = true;
-        showNotice('Lord Moka : LA COLÈRE DE LA GAMELLE VIDE !');
-      }
-      if (distanceToPlayer > 130) enemyActor.positionX += enemyActor.direction * (45 + bossPhase * 18) * deltaTime;
-      if (enemyActor.cooldown <= 0) {
-        enemyActor.cooldown = 1.4 - bossPhase * 0.2;
-        enemyActor.state = 'attack';
-        enemyActor.attackTime = 0.5;
-        enemyActor.animationTime = 0;
-        fireProjectile(enemyActor, true, 250 + bossPhase * 55, '#ff69ad');
-        if (bossPhase > 1) {
-          projectiles.push({
-            positionX: enemyActor.positionX,
-            positionY: enemyActor.positionY + 20,
-            width: 16,
-            height: 16,
-            velocityX: enemyActor.direction * 200,
-            velocityY: -180,
-            life: 3,
-            hostile: true,
-            color: '#ad8aff',
-            damage: 0.5,
-          });
-        }
-        if (bossPhase === 3)
-          enemyActor.positionX = Math.max(100, Math.min(800, activePlayer.positionX + (Math.random() > 0.5 ? 230 : -230)));
-      }
-    } else {
-      if (!enemyActor.isSentry && distanceToPlayer > (isMelee ? 24 : 180)) enemyActor.positionX += enemyActor.direction * (isFast ? 125 : 55) * deltaTime;
-      if (enemyActor.isFlying) enemyActor.positionY = 310 + Math.sin(gameTime * 2 + enemyActor.origin) * 45;
-      if (!isMelee && distanceToPlayer < 500 && enemyActor.cooldown <= 0) {
-        enemyActor.cooldown = 3.2 + Math.random() * 0.6;
-        enemyActor.state = 'attack';
-        enemyActor.attackTime = 0.5;
-        enemyActor.attackWindup = 0.32;
-        enemyActor.animationTime = 0;
-      }
+    if (!enemyActor.isSentry && distanceToPlayer > (isMelee ? 24 : 180)) enemyActor.positionX += enemyActor.direction * (isFast ? 125 : 55) * deltaTime;
+    if (enemyActor.isFlying) enemyActor.positionY = 310 + Math.sin(gameTime * 2 + enemyActor.origin) * 45;
+    if (!isMelee && distanceToPlayer < 500 && enemyActor.cooldown <= 0) {
+      enemyActor.cooldown = 3.2 + Math.random() * 0.6;
+      enemyActor.state = 'attack';
+      enemyActor.attackTime = 0.5;
+      enemyActor.attackWindup = 0.32;
+      enemyActor.animationTime = 0;
     }
     enemyActor.positionX = Math.max(0, Math.min(worldWidth - enemyActor.width, enemyActor.positionX));
     for (let actorEntity of [activePlayer, partner].filter(Boolean)) {
@@ -622,6 +606,7 @@ function updateGame(deltaTime) {
       if (enemyActor.isContactDangerous && enemyActor.attackTime > 0 && !enemyActor.contactDamageApplied) {
         enemyActor.contactDamageApplied = true;
         damagePlayer(actorEntity);
+        if (mode !== 'play') return;
       }
     }
   }
@@ -634,6 +619,7 @@ function updateGame(deltaTime) {
         if (actorEntity.lives > 0 && rectanglesOverlap(projectile, actorEntity)) {
           let projectileDamage = Number.isFinite(projectile.damage) && projectile.damage > 0 ? projectile.damage : 0.5;
           damagePlayer(actorEntity, projectileDamage);
+          if (mode !== 'play') return;
           projectile.life = 0;
           break;
         }
@@ -672,16 +658,7 @@ function updateGame(deltaTime) {
   particles = particles.filter((particle) => particle.life > 0);
   cameraOffset = Math.max(0, Math.min(worldWidth - VIEWPORT_WIDTH, activePlayer.positionX - VIEWPORT_WIDTH * 0.38));
   if (mode !== 'play') return;
-  if (currentLevelIndex === 4 && enemies.every((enemyActor) => enemyActor.health <= 0)) {
-    showMessageScreen(
-      'Invasion reportée',
-      'Lord Moka : J’accepte de rentrer. Mais je veux du pâté.\n\nTRANSMISSION INTERGALACTIQUE\nSTATUT : INVASION REPORTÉE\nMOTIF : SIESTE.\n\nJoyeux Noël Alex & Coline ❤️',
-      [
-        ['Rejouer', () => showLevelIntro(0)],
-        ['Menu', menu],
-      ],
-    );
-  } else if (currentLevelIndex !== 4 && activePlayer.positionX > worldWidth - 110) {
+  if (activePlayer.positionX > worldWidth - 110) {
     if (enemies.some((enemyActor) => enemyActor.health > 0)) {
       showNotice('Il reste des ennemis à neutraliser !');
       activePlayer.positionX = worldWidth - 120;

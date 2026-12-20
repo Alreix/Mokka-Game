@@ -41,7 +41,7 @@ function fireProjectile(actorEntity, hostile = false, speed = 450, color = '#ffd
 
 // Apply damage to an actor and handle swapping or defeat.
 function damagePlayer(actorEntity, damageAmount = 0.5) {
-  if (actorEntity.invulnerabilityTime > 0 || actorEntity.lives <= 0) return;
+  if ((mode !== 'play' && mode !== 'battle') || actorEntity.invulnerabilityTime > 0 || actorEntity.lives <= 0) return;
   let validDamage = Number.isFinite(damageAmount) && damageAmount > 0 ? damageAmount : 0.5;
   actorEntity.lives = Math.max(0, actorEntity.lives - validDamage);
   actorEntity.invulnerabilityTime = 1.5;
@@ -54,8 +54,7 @@ function damagePlayer(actorEntity, damageAmount = 0.5) {
     } else if (mode === 'battle') {
       return;
     } else if (!partner || (activePlayer.lives <= 0 && partner.lives <= 0)) {
-      playMusic('defeat');
-      respawnAfterDefeat();
+      beginPlatformDefeat(actorEntity);
     }
   }
 }

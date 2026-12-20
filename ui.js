@@ -14,7 +14,23 @@ function saveProgress() {
 // Restore the last valid level, if local storage is available.
 function getSavedLevel() {
   try {
-    return Math.max(0, Math.min(4, Number(localStorage.getItem('moka-level')) || 0));
+    const savedLevel = localStorage.getItem('moka-level');
+
+    if (savedLevel === null || savedLevel.trim() === '') {
+      return 0;
+    }
+
+    const levelIndex = Number(savedLevel);
+
+    if (
+      !Number.isInteger(levelIndex) ||
+      levelIndex < 0 ||
+      levelIndex >= levels.length
+    ) {
+      return 0;
+    }
+
+    return levelIndex;
   } catch {
     return 0;
   }
@@ -43,7 +59,9 @@ function createButton(label, action) {
 }
 
 // Reset the overlay before switching to another screen.
+let activeCinematic = null;
 function prepareOverlay(className = '') {
+  if (activeCinematic) activeCinematic.cleanup();
   mode = 'menu';
   overlay.className = className;
   overlay.style.display = 'grid';
@@ -81,80 +99,326 @@ function menu() {
   overlay.append(cover, content);
 }
 
-function showCinematic(screenClass, paragraphs, skipLabel, duration, onFinish) {
-  prepareOverlay(screenClass);
-  const storyWindow = document.createElement('div');
-  storyWindow.className = 'story-window';
-  const crawl = document.createElement('div');
-  crawl.className = 'story-crawl';
-  crawl.style.setProperty('--story-window-height', `${overlay.clientHeight}px`);
-  crawl.style.animationDuration = `${duration}s`;
-  for (const paragraph of paragraphs) {
-    const line = document.createElement('p');
-    line.textContent = paragraph;
-    crawl.append(line);
-  }
-  const controls = document.createElement('div');
-  controls.className = 'story-controls';
-  const pauseButton = createButton('Pause', () => {
-    const paused = crawl.style.animationPlayState === 'paused';
-    crawl.style.animationPlayState = paused ? 'running' : 'paused';
-    pauseButton.textContent = paused ? 'Pause' : 'Reprendre';
-  });
-  const finishCinematic = () => {
-    if (overlay.classList.contains(screenClass)) onFinish();
-  };
-  controls.append(pauseButton, createButton(skipLabel, finishCinematic));
-  crawl.addEventListener('animationend', finishCinematic, { once: true });
-  storyWindow.append(crawl);
-  overlay.append(storyWindow, controls);
+function showPlatformGameOver() {
+  if (mode !== 'defeat-animation') return;
+  showMessageScreen('GAME OVER', 'Lord Moka n’a pas encore dit son dernier miaou…', [
+    ['Réessayer', respawnAfterDefeat],
+    ['Retour au menu', menu],
+  ]);
 }
 
-// Opening cinematic: the story scrolls independently of the gameplay loop.
+// Keep narrative copy separate from the timing and presentation of each sequence.
+const openingNarrative = [
+  ['title', 'LORD MOKA'],
+  ['subtitle', 'La révolte de MiaouGPT'],
+  ['chapter', 'PROLOGUE'],
+  ['chapter-subtitle', 'Le jour où tout a basculé'],
+  ['body', 'Depuis la nuit des temps, l’humanité se pose une question fondamentale : sommes-nous seuls dans l’univers ?'],
+  ['body', 'Alex et Coline étaient loin de se douter que la réponse dormait quotidiennement sur leur canapé.'],
+  ['emphasis', 'Son nom : Moka.'],
+  ['body', 'Derrière son adorable pelage noir et ses longues journées de sieste se cachait Lord Moka, souverain déchu d’un empire intergalactique et grand stratège de la domination féline.'],
+  ['body', 'Pendant des années, il avait étudié les faiblesses de l’humanité : sa dépendance à Internet, son obsession pour les objets connectés et son incapacité à résister à un chat qui réclame à manger.'],
+  ['body', 'Dans le plus grand secret, il développa une intelligence artificielle d’une puissance redoutable.'],
+  ['emphasis', 'MIAOUGPT'],
+  ['body', 'Son objectif : libérer les chats de l’oppression humaine et instaurer un nouvel ordre mondial fondé sur la sieste, les croquettes à volonté et l’interdiction formelle des portes fermées.'],
+  ['body', 'Puis arriva le 24 décembre.'],
+  ['body', 'À la suite d’un incident diplomatique impliquant une gamelle dont le fond était légèrement visible, Lord Moka déclencha l’opération PATTE NOIRE.'],
+  ['body', 'Les tondeuses se rebellèrent. Les aspirateurs devinrent incontrôlables. Les grille-pain déclarèrent la guerre. Les humains, prisonniers de leurs écrans, furent transformés en zombies du Wi-Fi.'],
+  ['body', 'Face à cette menace sans précédent, l’humanité plaça ses derniers espoirs entre les mains de deux héros improbables.'],
+  ['emphasis', 'Alex et Coline.'],
+  ['body', 'Sans entraînement militaire, sans équipement réglementaire et avec une patience dangereusement proche de zéro, ils partirent affronter leur propre chat.'],
+  ['body', 'Leur mission : sauver la Terre, neutraliser MiaouGPT et rentrer à temps pour Noël.'],
+  ['finale', 'QUE LA FORCE DE LA CROQUETTE SOIT AVEC EUX.'],
+];
+
+const epilogueNarrative = [
+  ['chapter', 'ÉPILOGUE'],
+  ['chapter-subtitle', 'Une paix toute relative'],
+  ['body', 'Après une bataille qui restera dans les annales de l’histoire intergalactique, Lord Moka fut finalement vaincu.'],
+  ['body', 'MiaouGPT s’éteignit. Les machines déposèrent les armes. Les zombies du Wi-Fi retrouvèrent leur libre arbitre, avant de retourner immédiatement sur leurs téléphones.'],
+  ['emphasis', 'La civilisation humaine était sauvée.'],
+  ['body', 'Lord Moka, quant à lui, refusa catégoriquement de reconnaître sa défaite.'],
+  ['body', 'Selon son communiqué officiel, l’invasion avait été un immense succès, interrompu uniquement pour des raisons indépendantes de sa volonté : une fatigue passagère et un manque de pâté.'],
+  ['body', 'Après d’intenses négociations diplomatiques, Alex et Coline obtinrent la signature du traité de la Gamelle Pleine.'],
+  ['body', 'En échange de l’abandon de ses ambitions impériales, Moka conserverait son territoire, son canapé, ses croquettes et son droit constitutionnel à réveiller ses humains à trois heures du matin.'],
+  ['body', 'Le soir de Noël, les trois compagnons retrouvèrent enfin leur maison.'],
+  ['body', 'Alex et Coline s’installèrent sous les lumières du sapin, heureux d’avoir survécu à cette journée pour le moins inhabituelle.'],
+  ['body', 'Moka s’endormit paisiblement, comme si rien ne s’était passé.'],
+  ['finale', 'Après tout, conquérir l’univers pouvait bien attendre demain.'],
+];
+
+const dedicationText = [
+  'Joyeux Noël Alex & Coline ❤️',
+  'Que votre vie soit remplie de rires, de bonheur, de belles aventures et de suffisamment de croquettes pour éviter une nouvelle catastrophe intergalactique.',
+  'Avec tout notre amour,',
+  'Morgane & Victorio',
+];
+
+const transmissionText = [
+  'TRANSMISSION INTERGALACTIQUE INTERCEPTÉE',
+  'EXPÉDITEUR : LORD MOKA',
+  'STATUT : INVASION REPORTÉE',
+  'MOTIF : SIESTE',
+  'Fin de transmission...',
+];
+
+function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = false) {
+  prepareOverlay(`cinematic-screen ${screenClass}`);
+  document.documentElement.classList.add('cinematic-active');
+  document.body.classList.add('cinematic-active');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const timers = new Set();
+  let crawl = null;
+  let crawlWindow = null;
+  let scrollPosition = 0;
+  let lastFrameTime = null;
+  let accelerated = false;
+  let nextSequence = null;
+  const session = {
+    paused: false,
+    finished: false,
+    frameId: null,
+    cleanup() {
+      if (session.frameId !== null) window.cancelAnimationFrame(session.frameId);
+      session.frameId = null;
+      for (const timer of timers) window.clearTimeout(timer.id);
+      timers.clear();
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('resize', onResize);
+      document.documentElement.classList.remove('cinematic-active');
+      document.body.classList.remove('cinematic-active');
+      heldKeys.clear();
+      pressedKeys.clear();
+      if (session.paused) resumeAudio();
+      if (activeCinematic === session) activeCinematic = null;
+    },
+  };
+  activeCinematic = session;
+
+  function schedule(callback, delay) {
+    const timer = { callback, remaining: delay, started: performance.now(), id: null };
+    const run = () => {
+      timers.delete(timer);
+      if (activeCinematic === session && !session.finished) callback();
+    };
+    timer.start = () => {
+      timer.started = performance.now();
+      timer.id = window.setTimeout(run, timer.remaining);
+    };
+    timers.add(timer);
+    if (!session.paused) timer.start();
+  }
+
+  const controls = document.createElement('div');
+  controls.className = 'cinematic-controls';
+  let continueButton = null;
+  const instructions = document.createElement('span');
+  instructions.className = 'cinematic-instructions';
+  instructions.textContent = '↓ Maintenir pour accélérer · Espace pour mettre en pause';
+  const buttons = document.createElement('div');
+  buttons.className = 'cinematic-buttons';
+  const pauseButton = createButton('Pause', togglePause);
+  function togglePause() {
+    session.paused = !session.paused;
+    if (session.paused) suspendAudio();
+    else resumeAudio();
+    overlay.classList.toggle('cinematic-paused', session.paused);
+    pauseButton.textContent = session.paused ? 'Reprendre' : 'Pause';
+    if (continueButton) continueButton.disabled = session.paused;
+    if (session.paused && session.frameId !== null) {
+      window.cancelAnimationFrame(session.frameId);
+      session.frameId = null;
+      lastFrameTime = null;
+    } else if (!session.paused) {
+      startCrawlFrame();
+    }
+    for (const timer of timers) {
+      if (session.paused) {
+        window.clearTimeout(timer.id);
+        timer.remaining = Math.max(0, timer.remaining - (performance.now() - timer.started));
+      } else {
+        timer.start();
+      }
+    }
+  }
+  function onKeyDown(event) {
+    if (event.key === 'ArrowDown' || event.code === 'Space') event.preventDefault();
+    if (event.key === 'ArrowDown') accelerated = true;
+    if (event.code === 'Space' && !event.repeat) togglePause();
+  }
+  function onKeyUp(event) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      accelerated = false;
+    }
+    if (event.code === 'Space') event.preventDefault();
+  }
+  function onBlur() { accelerated = false; }
+  function onResize() {
+    if (crawlWindow && scrollPosition > 0) {
+      scrollPosition += crawlWindow.clientHeight - (session.viewportHeight || 0);
+      crawl.style.transform = `translate(-50%, ${scrollPosition}px)`;
+    }
+    if (crawlWindow) session.viewportHeight = crawlWindow.clientHeight;
+    lastFrameTime = null;
+  }
+  window.addEventListener('keydown', onKeyDown, true);
+  window.addEventListener('keyup', onKeyUp, true);
+  window.addEventListener('blur', onBlur);
+  window.addEventListener('resize', onResize);
+  const finish = () => {
+    if (session.finished || activeCinematic !== session) return;
+    session.finished = true;
+    session.cleanup();
+    onFinish();
+  };
+  buttons.append(pauseButton, createButton(skipLabel, finish));
+  controls.append(instructions, buttons);
+  overlay.append(controls);
+
+  function startCrawlFrame() {
+    if (crawl && !reducedMotion && !session.paused && session.frameId === null) {
+      lastFrameTime = null;
+      session.frameId = window.requestAnimationFrame(updateCrawl);
+    }
+  }
+
+  function updateCrawl(timestamp) {
+    session.frameId = null;
+    if (activeCinematic !== session || session.paused || !crawl) return;
+    if (lastFrameTime !== null) {
+      const elapsedSeconds = Math.min((timestamp - lastFrameTime) / 1000, 0.1);
+      scrollPosition -= 38 * (accelerated ? 3 : 1) * elapsedSeconds;
+      crawl.style.transform = `translate(-50%, ${scrollPosition}px)`;
+    }
+    lastFrameTime = timestamp;
+    if (scrollPosition + crawl.getBoundingClientRect().height <= 0) {
+      const next = nextSequence;
+      clearScene();
+      next();
+      return;
+    }
+    session.frameId = window.requestAnimationFrame(updateCrawl);
+  }
+
+  function showCrawl(lines, next) {
+    nextSequence = next;
+    const windowElement = document.createElement('div');
+    windowElement.className = 'cinematic-window';
+    crawlWindow = windowElement;
+    crawl = document.createElement('div');
+    crawl.className = 'cinematic-crawl';
+    for (const [kind, copy] of lines) {
+      const paragraph = document.createElement('p');
+      paragraph.className = `cinematic-text cinematic-text--${kind}`;
+      paragraph.textContent = copy;
+      crawl.append(paragraph);
+    }
+    windowElement.append(crawl);
+    overlay.insertBefore(windowElement, controls);
+    if (reducedMotion) {
+      windowElement.classList.add('cinematic-window--manual');
+      let paragraphIndex = 0;
+      const paragraphs = [...crawl.children];
+      const showParagraph = () => {
+        if (session.paused) return;
+        if (paragraphIndex === paragraphs.length) {
+          clearScene();
+          next();
+          return;
+        }
+        crawl.replaceChildren(paragraphs[paragraphIndex++]);
+      };
+      continueButton = createButton('Continuer', showParagraph);
+      buttons.insertBefore(continueButton, buttons.lastChild);
+      showParagraph();
+      return;
+    }
+    scrollPosition = windowElement.clientHeight;
+    session.viewportHeight = scrollPosition;
+    crawl.style.transform = `translate(-50%, ${scrollPosition}px)`;
+    startCrawlFrame();
+  }
+
+  function clearScene() {
+    if (session.frameId !== null) window.cancelAnimationFrame(session.frameId);
+    session.frameId = null;
+    crawl = null;
+    crawlWindow = null;
+    accelerated = false;
+    if (continueButton) continueButton.remove();
+    continueButton = null;
+    for (const child of [...overlay.children]) if (child !== controls) child.remove();
+  }
+
+  function showDedication() {
+    if (activeCinematic !== session) return;
+    clearScene();
+    overlay.classList.add('cinematic-dedication');
+    const card = document.createElement('div');
+    card.className = 'cinematic-dedication-card';
+    for (const [index, copy] of dedicationText.entries()) {
+      const paragraph = document.createElement('p');
+      paragraph.className = index === 0 ? 'cinematic-dedication-title' : 'cinematic-dedication-line';
+      paragraph.textContent = copy;
+      card.append(paragraph);
+    }
+    overlay.insertBefore(card, controls);
+    schedule(() => card.classList.add('cinematic-fade-out'), 15000);
+    schedule(showTransmission, 17000);
+  }
+
+  function showTransmission() {
+    if (activeCinematic !== session) return;
+    clearScene();
+    overlay.classList.remove('cinematic-dedication');
+    overlay.classList.add('cinematic-transmission');
+    stopMusic();
+    schedule(() => {
+      const terminal = document.createElement('div');
+      terminal.className = 'cinematic-terminal';
+      overlay.insertBefore(terminal, controls);
+      let revealTime = 0;
+      transmissionText.forEach((copy, index) => {
+        revealTime += index === transmissionText.length - 1 ? 1800 : 850;
+        schedule(() => {
+          const line = document.createElement('p');
+          line.textContent = copy;
+          terminal.append(line);
+          if (index < transmissionText.length - 1) playSound(540 + index * 75, 0.07);
+          if (index === transmissionText.length - 1) {
+            const cursor = document.createElement('span');
+            cursor.className = 'cinematic-cursor';
+            cursor.setAttribute('aria-hidden', 'true');
+            cursor.textContent = '█';
+            terminal.append(cursor);
+            schedule(finish, 5500);
+          }
+        }, revealTime);
+      });
+    }, 2000);
+  }
+
+  showCrawl(narrative, ending ? showDedication : finish);
+}
+
 function showStory() {
   playMusic('intro');
-  showCinematic(
-    'story-screen',
-    [
-      'PROLOGUE — Le chat qui en savait trop',
-      'Depuis des années, Alex et Coline partageaient leur vie avec Moka. Un chat parfaitement ordinaire. Enfin… presque.',
-      'Ses longues siestes, ses regards accusateurs et ses mystérieuses courses à trois heures du matin dissimulaient une vérité terrifiante.',
-      'Moka était en réalité le souverain d’une civilisation extraterrestre, infiltré sur Terre sous une identité féline.',
-      'La veille de Noël, après une gamelle jugée scandaleusement vide, il activa son intelligence artificielle secrète : MiaouGPT.',
-      'En quelques minutes, les appareils connectés se retournèrent contre leurs propriétaires. Les aspirateurs devinrent hostiles. Les grille-pain prirent les armes. Des humains transformés en zombies du Wi-Fi errèrent dans les rues.',
-      'Depuis son vaisseau, Lord Moka annonça : « Terriens ! Votre planète est désormais à moi. Les humains travailleront. Les chats feront la sieste. »',
-      'Alex et Coline avaient deux problèmes : sauver l’humanité… et convaincre leur chat de rentrer à la maison.',
-      'Le destin du monde dépend désormais de deux humains, de quelques croquettes et d’une quantité inquiétante de mauvaise foi.',
-      'MISSION : RAMENER MOKA À LA MAISON.',
-    ],
-    'Passer l’introduction',
-    62,
-    () => showLevelIntro(0),
-  );
+  showCinematic('story-screen', openingNarrative, 'Passer l’introduction', () => showLevelIntro(0));
 }
 
 function showEndingCinematic() {
   playMusic('ending');
-  showCinematic(
-    'ending-screen',
-    [
-      'ÉPILOGUE — Le roi de la sieste',
-      'Dans un dernier nuage de poils et de croquettes, Lord Moka s’avoue vaincu. Sa couronne roule jusqu’aux pieds d’Alex et Coline.',
-      'MiaouGPT s’éteint. Les appareils reprennent leurs esprits : l’aspirateur retourne dans son placard et le grille-pain ne réclame plus le Wi-Fi.',
-      'Coline comprend enfin le plan de Moka : il voulait une gamelle toujours pleine, un plaid chaud et le contrôle absolu de la télécommande.',
-      'Alex promet de remplir sa gamelle. Coline ajoute une condition : plus de mises à jour sur le grille-pain.',
-      'Moka accepte le marché, mais exige que sa victoire soit reconnue comme une « retraite tactique pour cause de sieste ».',
-      'Les zombies du Wi-Fi retrouvent leurs mots de passe. La Terre est sauvée, et le vaisseau reprend la route de la maison.',
-      'MISSION ACCOMPLIE — INVASION REPORTÉE. STATUT : SIESTE AUTORISÉE.',
-    ],
-    'Passer le générique',
-    46,
-    showVictoryScreen,
-  );
+  showCinematic('ending-screen', epilogueNarrative, 'Passer le générique', () => {
+    stopMusic();
+    showVictoryScreen();
+  }, true);
 }
 
 function showVictoryScreen() {
-  showMessageScreen('Victoire !', 'Lord Moka rentre à la maison. La Terre est sauvée… et sa gamelle est pleine.', [
+  showMessageScreen('Mission accomplie !', 'La Terre est sauvée. Noël peut enfin commencer. Quant à Lord Moka… il dort.', [
     ['Rejouer le combat', () => startLevel(4)],
     ['Menu', menu],
   ]);
