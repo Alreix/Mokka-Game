@@ -24,13 +24,15 @@ function startLevel(index) {
     battleState = {
       actionIndex: 0,
       bossTurns: 0,
+      shieldHits: 0,
+      announcedAttack: null,
       animations: [],
       resolving: false,
       phase: 'select',
       phaseRemaining: 0,
       payload: null,
       actionRects: [],
-      message: 'Lord Moka vous défie ! Au tour d’Alex.',
+      message: 'Vous osez défier votre souverain ?',
     };
   } else {
     let layout = levelLayouts[index];
@@ -57,6 +59,7 @@ function startLevel(index) {
         disabled: false,
       });
   }
+  if (index === 4) battleState.announcedAttack = getNextBossAttack();
   mode = index === 4 ? 'battle' : 'play';
   overlay.style.display = 'none';
   heldKeys.clear();
@@ -180,23 +183,57 @@ function showBattlePause() {
   ]);
 }
 
+// Use the sprite manifest for one-shot battle animation lengths.
+function battleAnimationDuration(actorEntity, state) {
+  const spriteState = actorEntity.id === 'lord' ? state : state === 'idle' ? 'back' : `back-${state}`;
+  const sheet = spriteSheets.get(`${actorEntity.id}/${spriteState}`);
+  return sheet ? sheet.frameCount / sheet.framesPerSecond : 0.5;
+}
+
+const bossPhaseAttacks = [
+  { basic: 'Coup de patte royal', special: 'Laser du pointeur rouge', dialogue: 'Vous osez défier votre souverain ?' },
+  { basic: 'Combo de griffes', special: 'Pluie de notifications', dialogue: 'MiaouGPT, active le protocole de destruction des humains !' },
+  { basic: 'Paw-pocalypse', special: 'Gamelle orbitale', dialogue: 'POUR LA GLOIRE DE LA GAMELLE ÉTERNELLE !' },
+];
+
+// Snapshot the upcoming counterattack so a phase change cannot alter it mid-turn.
+function getNextBossAttack() {
+  const special = (battleState.bossTurns + 1) % 3 === 0;
+  const phase = bossPhase;
+  const targets = special && phase === 2
+    ? [activePlayer, partner].filter((actorEntity) => actorEntity?.lives > 0)
+    : [activePlayer];
+  return {
+    name: bossPhaseAttacks[phase - 1][special ? 'special' : 'basic'],
+    targets,
+    damage: special && phase !== 2 ? 1 : 0.5,
+    special,
+  };
+}
+
+function battleActionAvailable(actionIndex) {
+  if (activePlayer.lives <= 0) return false;
+  if (actionIndex === 1) return activePlayer.specialUses > 0;
+  if (actionIndex === 2) return activePlayer.items > 0 && activePlayer.lives < activePlayer.maxLives;
+  return true;
+}
+
 // Update the turn-based final battle separately from platforming levels.
 function updateBattle(deltaTime) {
   if (pressedKeys.has('p')) {
     showBattlePause();
     return;
   }
-  for (let actorEntity of [activePlayer, partner]) {
-    if (actorEntity.lives > 0 || actorEntity.state === 'death') actorEntity.animationTime += deltaTime;
+  for (const actorEntity of [activePlayer, partner]) {
+    if (actorEntity && (actorEntity.lives > 0 || actorEntity.state === 'death')) actorEntity.animationTime += deltaTime;
   }
-  let boss = enemies[0];
-  if (boss && boss.health > 0) boss.animationTime += deltaTime;
-  for (let animation of battleState.animations) {
+  const boss = enemies[0];
+  if (boss && (boss.health > 0 || boss.state === 'death')) boss.animationTime += deltaTime;
+  for (const animation of battleState.animations) {
     animation.remaining -= deltaTime;
     if (animation.remaining <= 0 && animation.actor.state === animation.state) {
-      if (animation.actor.lives !== undefined && animation.actor.lives <= 0) animation.actor.state = 'death';
-      else if (animation.actor.health !== undefined && animation.actor.health <= 0) animation.actor.state = 'death';
-      else animation.actor.state = 'idle';
+      animation.actor.state = (animation.actor.lives !== undefined && animation.actor.lives <= 0) ||
+        (animation.actor.health !== undefined && animation.actor.health <= 0) ? 'death' : 'idle';
     }
   }
   battleState.animations = battleState.animations.filter((animation) => animation.remaining > 0);
@@ -206,33 +243,28 @@ function updateBattle(deltaTime) {
     if (battleState.phaseRemaining <= 0) resolveBattleSequenceStep();
     return;
   }
-  if (pressedKeys.has('arrowup')) battleState.actionIndex = (battleState.actionIndex + 2) % 4;
-  if (pressedKeys.has('arrowdown')) battleState.actionIndex = (battleState.actionIndex + 2) % 4;
-  if (pressedKeys.has('arrowleft')) battleState.actionIndex = battleState.actionIndex % 2 ? battleState.actionIndex - 1 : battleState.actionIndex + 1;
-  if (pressedKeys.has('arrowright')) battleState.actionIndex = battleState.actionIndex % 2 ? battleState.actionIndex - 1 : battleState.actionIndex + 1;
+  if (pressedKeys.has('arrowup') || pressedKeys.has('arrowdown')) battleState.actionIndex = (battleState.actionIndex + 2) % 4;
+  if (pressedKeys.has('arrowleft') || pressedKeys.has('arrowright')) battleState.actionIndex = battleState.actionIndex % 2 ? battleState.actionIndex - 1 : battleState.actionIndex + 1;
   if (pressedKeys.has('enter') || pressedKeys.has(' ')) performBattleAction();
 }
 
-function animateBattleActor(actorEntity, state, duration = 0.5) {
+function animateBattleActor(actorEntity, state, duration = battleAnimationDuration(actorEntity, state)) {
   battleState.animations = battleState.animations.filter((animation) => animation.actor !== actorEntity);
-  if (actorEntity.lives !== undefined && actorEntity.lives <= 0) {
-    actorEntity.state = 'death';
-  } else if (actorEntity.health !== undefined && actorEntity.health <= 0) {
-    actorEntity.state = 'death';
-  } else {
-    actorEntity.state = state;
-  }
+  actorEntity.state = (actorEntity.lives !== undefined && actorEntity.lives <= 0) ||
+    (actorEntity.health !== undefined && actorEntity.health <= 0) ? 'death' : state;
   actorEntity.animationTime = 0;
-  battleState.animations.push({ actor: actorEntity, state, remaining: duration });
+  battleState.animations.push({ actor: actorEntity, state: actorEntity.state, remaining: duration });
 }
 
 function updateBossBattlePhase(boss) {
-  let nextPhase = boss.health <= boss.maxHealth / 3 ? 3 : boss.health <= (boss.maxHealth * 2) / 3 ? 2 : 1;
-  if (nextPhase === bossPhase) return false;
+  if (boss.health <= 0) return null;
+  const nextPhase = boss.health <= 12 ? 3 : boss.health <= 24 ? 2 : 1;
+  if (nextPhase === bossPhase) return null;
   bossPhase = nextPhase;
   bossShieldActive = true;
+  battleState.shieldHits = 0;
   boss.stunTime = 0;
-  return true;
+  return bossPhaseAttacks[nextPhase - 1].dialogue;
 }
 
 function finishBossBattle() {
@@ -248,156 +280,171 @@ function loseBossBattle() {
 }
 
 function advanceBattleTurn(message) {
+  activePlayer.guarding = false;
+  partner.guarding = false;
   if (activePlayer.lives <= 0 && partner.lives <= 0) {
     loseBossBattle();
     return;
   }
-  if (partner.lives > 0) {
-    [activePlayer, partner] = [partner, activePlayer];
-  }
+  if (partner.lives > 0) [activePlayer, partner] = [partner, activePlayer];
   battleState.resolving = false;
   battleState.phase = 'select';
   battleState.phaseRemaining = 0;
   battleState.payload = null;
   battleState.actionIndex = 0;
-  battleState.message = `${message} Au tour de ${activePlayer.id === 'alex' ? 'Alex' : 'Coline'}.`;
+  battleState.announcedAttack = getNextBossAttack();
+  battleState.message = message;
 }
 
-function resolveBattleSequenceStep() {
-  let boss = enemies[0];
-  if (!battleState.payload) {
-    battleState.resolving = false;
-    battleState.phase = 'select';
-    return;
-  }
-  if (boss.health <= 0) {
-    finishBossBattle();
-    return;
-  }
-  if (battleState.phase === 'playerAction') {
-    if (battleState.payload.bossIsStunned) {
-      advanceBattleTurn(`${battleState.payload.message} Lord Moka est étourdi.`);
-      return;
+function applyBattleActionImpact() {
+  const boss = enemies[0];
+  const payload = battleState.payload;
+  const actorEntity = payload.actor;
+  const actorName = actorEntity.id === 'alex' ? 'Alex' : 'Coline';
+  if (payload.actionIndex === 0 || payload.actionIndex === 1) {
+    const colineSpecial = payload.actionIndex === 1 && actorEntity.id === 'coline';
+    if (colineSpecial) {
+      bossShieldActive = false;
+      battleState.shieldHits = 0;
     }
-    battleState.phase = 'bossReaction';
-    battleState.phaseRemaining = 0.65;
-    resolveBossCounter();
+    const baseDamage = payload.actionIndex === 0 ? actorEntity.id === 'alex' ? 5 : 4 : colineSpecial ? 4 : 5;
+    const damage = bossShieldActive ? 2 : baseDamage;
+    damageEnemy(boss, damage);
+    boss.health = Math.max(0, boss.health);
+    if (boss.health > 0) animateBattleActor(boss, 'hurt');
+    else animateBattleActor(boss, 'death');
+    if (bossShieldActive) {
+      battleState.shieldHits++;
+      if (battleState.shieldHits >= 3) {
+        bossShieldActive = false;
+        battleState.shieldHits = 0;
+      }
+    }
+    payload.skipCounter = payload.actionIndex === 1 && actorEntity.id === 'alex';
+    battleState.message = colineSpecial
+      ? `Coline lance à MiaouGPT : DANS TA FACE ! Bouclier brisé, ${damage} dégâts à Moka.`
+      : payload.skipCounter
+        ? `Alex : PAR LA FORCE DE TONI… EWWW 🤌 ! ${damage} dégâts.`
+        : `${actorName} attaque : ${damage} dégâts.`;
+  } else if (payload.actionIndex === 2) {
+    actorEntity.lives = Math.min(actorEntity.maxLives, actorEntity.lives + 1);
+    battleState.message = `${actorName} récupère un cœur.`;
+  } else {
+    actorEntity.guarding = true;
+    battleState.message = `${actorName} se protège.`;
+  }
+  payload.phaseDialogue = updateBossBattlePhase(boss);
+}
+
+function beginBossCounter() {
+  const boss = enemies[0];
+  const payload = battleState.payload;
+  if (boss.health <= 0) {
+    battleState.phase = 'bossDeath';
+    battleState.phaseRemaining = Math.max(0.1, battleAnimationDuration(boss, 'death') - payload.duration / 2);
     return;
   }
-  if (battleState.phase === 'bossReaction') {
-    advanceBattleTurn(battleState.payload.message);
+  if (payload.skipCounter || boss.stunTime > 0) {
+    boss.stunTime = 0;
+    payload.actor.guarding = false;
+    battleState.message = 'Lord Moka manque son tour.';
+    battleState.phase = 'turnPause';
+    battleState.phaseRemaining = 0.6;
+    return;
   }
+  battleState.phase = 'bossWindup';
+  payload.counterDuration = battleAnimationDuration(boss, payload.announcement.special ? 'special' : 'attack');
+  battleState.phaseRemaining = payload.counterDuration / 2;
+  animateBattleActor(boss, payload.announcement.special ? 'special' : 'attack', payload.counterDuration);
+  battleState.message = `Lord Moka prépare ${payload.announcement.name} !`;
 }
 
 function resolveBossCounter() {
-  let boss = enemies[0];
-  if (battleState.payload.bossIsStunned) return;
-  if (boss.stunTime > 0) {
-    boss.stunTime = 0;
-    battleState.payload.message += ' Lord Moka est étourdi.';
-    return;
-  }
+  const payload = battleState.payload;
+  const announcement = payload.announcement;
   battleState.bossTurns++;
-  let isSpecialAttack = battleState.bossTurns % 3 === 0;
-  let attackMessage = '';
-  let hitActor = (actorEntity, damage) => {
-    if (actorEntity.lives <= 0) return `${actorEntity.id === 'alex' ? 'Alex' : 'Coline'} reste K.O.`;
-    if (actorEntity.guarding) {
-      actorEntity.guarding = false;
-      return `${actorEntity.id === 'alex' ? 'Alex' : 'Coline'} bloque l’attaque.`;
+  const results = [];
+  for (const target of announcement.targets) {
+    if (target.lives <= 0) continue;
+    const name = target.id === 'alex' ? 'Alex' : 'Coline';
+    if (target.guarding) results.push(`${name} bloque l’attaque.`);
+    else {
+      target.lives = Math.max(0, target.lives - announcement.damage);
+      animateBattleActor(target, target.lives <= 0 ? 'death' : 'hurt');
+      results.push(`${name} perd ${announcement.damage} cœur${target.lives <= 0 ? ' et tombe K.O.' : ''}.`);
     }
-    actorEntity.lives = Math.max(0, actorEntity.lives - damage);
-    animateBattleActor(actorEntity, actorEntity.lives <= 0 ? 'death' : 'hurt', actorEntity.lives <= 0 ? 1 : 0.5);
-    return `${actorEntity.id === 'alex' ? 'Alex' : 'Coline'} perd ${damage} PV.${actorEntity.lives <= 0 ? ' K.O. !' : ''}`;
-  };
-  playSound(100, 0.2);
-  animateBattleActor(boss, 'attack', 0.65);
-  if (!isSpecialAttack) {
-    let basicAttacks = ['Coup de patte royal', 'Combo de griffes', 'Paw-pocalypse'];
-    let target = activePlayer;
-    attackMessage = `Moka utilise ${basicAttacks[bossPhase - 1]} ! ${hitActor(target, 0.5)}`;
-  } else if (bossPhase === 2) {
-    attackMessage = `MiaouGPT lance une pluie de notifications ! ${hitActor(activePlayer, 0.5)} ${hitActor(partner, 0.5)}`;
-  } else {
-    let specialAttack = bossPhase === 1 ? 'Laser du pointeur rouge' : 'Gamelle orbitale';
-    attackMessage = `Moka lance ${specialAttack} ! ${hitActor(activePlayer, 1)}`;
+    target.guarding = false;
   }
-  battleState.payload.message += ` ${attackMessage}`;
+  activePlayer.guarding = false;
+  partner.guarding = false;
+  playSound(100, 0.2);
+  battleState.message = `${announcement.name} ! ${results.join(' ')}`;
+}
+
+function resolveBattleSequenceStep() {
+  const payload = battleState.payload;
+  if (!payload || !battleState.resolving) return;
+  switch (battleState.phase) {
+    case 'playerWindup':
+      applyBattleActionImpact();
+      battleState.phase = 'playerRecovery';
+      battleState.phaseRemaining = payload.duration / 2;
+      break;
+    case 'playerRecovery':
+      if (payload.phaseDialogue) {
+        battleState.message = payload.phaseDialogue;
+        payload.phaseDialogue = null;
+        battleState.phase = 'phaseDialogue';
+        battleState.phaseRemaining = 1.4;
+      } else beginBossCounter();
+      break;
+    case 'phaseDialogue':
+      beginBossCounter();
+      break;
+    case 'bossWindup':
+      resolveBossCounter();
+      battleState.phase = 'bossRecovery';
+      battleState.phaseRemaining = Math.max(payload.counterDuration / 2,
+        activePlayer.lives <= 0 && partner.lives <= 0 ? battleAnimationDuration(activePlayer, 'death') : 0);
+      break;
+    case 'bossRecovery':
+    case 'turnPause':
+      advanceBattleTurn(battleState.message);
+      break;
+    case 'bossDeath':
+      finishBossBattle();
+      break;
+  }
 }
 
 function performBattleAction() {
-  let boss = enemies[0];
-  if (!boss || boss.health <= 0 || battleState.resolving) return;
-  if (activePlayer.lives <= 0) return;
-  let actionIndex = battleState.actionIndex;
-  let actionMessage = '';
-  let bossIsStunned = false;
-
-  if (actionIndex === 0) {
-    animateBattleActor(activePlayer, 'attack');
-    let actorName = activePlayer.id === 'alex' ? 'Alex' : 'Coline';
-    let attackName = activePlayer.id === 'alex' ? 'l’uppercut de Toni' : 'le coup de sac vengeur';
-    let wasStunned = boss.stunTime > 0;
-    let damage = wasStunned ? 7 : bossShieldActive ? 2 : 4;
-    damageEnemy(boss, damage);
-    if (boss.health > 0) animateBattleActor(boss, 'hurt', 0.4);
-    if (wasStunned) boss.stunTime = 0;
-    bossIsStunned = wasStunned;
-    actionMessage = `${actorName} lance ${attackName} et inflige ${damage} dégâts !`;
-  } else if (actionIndex === 1) {
-    if (activePlayer.specialUses <= 0) {
-      battleState.message = `${activePlayer.id === 'alex' ? 'Alex' : 'Coline'} n’a plus de pouvoir spécial.`;
-      return;
-    }
-    activePlayer.specialUses--;
-    animateBattleActor(activePlayer, 'special', 0.65);
-    if (activePlayer.id === 'coline') {
-      let wasStunned = boss.stunTime > 0;
-      let damage = wasStunned ? 6 : 4;
-      damageEnemy(boss, damage);
-      if (boss.health > 0) animateBattleActor(boss, 'hurt', 0.4);
-      boss.stunTime = 0;
-      bossShieldActive = false;
-      bossIsStunned = wasStunned;
-      actionMessage = `Coline déchaîne son sac de croquettes : ${damage} dégâts. Bouclier désactivé !`;
-    } else {
-      let wasStunned = boss.stunTime > 0;
-      let damage = wasStunned ? 8 : bossShieldActive ? 3 : 5;
-      damageEnemy(boss, damage);
-      if (boss.health > 0) animateBattleActor(boss, 'hurt', 0.4);
-      boss.stunTime = 1;
-      animateBattleActor(boss, 'hurt', 0.65);
-      actionMessage = `Alex invoque la force de Toni : ${damage} dégâts et Moka est étourdi !`;
-      bossIsStunned = true;
-    }
-  } else if (actionIndex === 2) {
-    if (activePlayer.items <= 0) {
-      battleState.message = `${activePlayer.id === 'alex' ? 'Alex' : 'Coline'} n’a plus d’objet de soin.`;
-      return;
-    }
-    if (activePlayer.lives >= activePlayer.maxLives) {
-      battleState.message = 'Tes cœurs sont déjà au maximum.';
-      return;
-    }
-    activePlayer.lives = Math.min(activePlayer.maxLives, activePlayer.lives + 1);
-    activePlayer.items--;
-    animateBattleActor(activePlayer, 'special', 0.65);
-    actionMessage = `${activePlayer.id === 'alex' ? 'Alex' : 'Coline'} mange une croquette de soin : +1 cœur.`;
-  } else {
-    activePlayer.guarding = true;
-    animateBattleActor(activePlayer, 'guard', 0.5);
-    actionMessage = `${activePlayer.id === 'alex' ? 'Alex' : 'Coline'} se protège avec détermination !`;
+  const boss = enemies[0];
+  if (!boss || boss.health <= 0 || battleState.resolving || mode !== 'battle') return;
+  const actionIndex = battleState.actionIndex;
+  if (!battleActionAvailable(actionIndex)) {
+    battleState.message = actionIndex === 1 ? 'Plus de pouvoir spécial.' : 'Objet de soin indisponible.';
+    return;
   }
-
-  if (updateBossBattlePhase(boss)) actionMessage += ' Lord Moka réactive son bouclier !';
+  const actorEntity = activePlayer;
+  if (actionIndex === 1) actorEntity.specialUses--;
+  if (actionIndex === 2) actorEntity.items--;
+  const animation = actionIndex === 0 ? 'attack' : actionIndex === 3 ? 'guard' : 'special';
+  const duration = battleAnimationDuration(actorEntity, animation);
+  animateBattleActor(actorEntity, animation, duration);
   battleState.resolving = true;
-  battleState.phase = 'playerAction';
-  battleState.phaseRemaining = activePlayer.state === 'guard' ? 0.5 : 0.65;
+  battleState.phase = 'playerWindup';
+  battleState.phaseRemaining = duration / 2;
   battleState.payload = {
-    message: actionMessage,
-    bossIsStunned,
+    actor: actorEntity,
+    actionIndex,
+    duration,
+    announcement: battleState.announcedAttack,
+    skipCounter: false,
+    phaseDialogue: null,
   };
-  if (boss.health <= 0) battleState.phaseRemaining = 0.5;
+  battleState.message = actorEntity.id === 'coline' && actionIndex === 1
+    ? 'Coline prépare DANS TA FACE !'
+    : `${actorEntity.id === 'alex' ? 'Alex' : 'Coline'} prépare son action.`;
 }
 
 function applyMeleeAttack() {

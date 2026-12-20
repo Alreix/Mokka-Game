@@ -145,7 +145,8 @@ function drawBattleText(message, positionX, positionY, size = 14, color = '#2824
     context.font = `bold ${size}px monospace`;
   }
   context.fillStyle = color;
-  context.fillText(message, positionX, positionY, maxWidth);
+  if (Number.isFinite(maxWidth)) context.fillText(message, positionX, positionY, maxWidth);
+  else context.fillText(message, positionX, positionY);
 }
 
 function drawBattleHealthBar(positionX, positionY, width, health, maxHealth, color) {
@@ -189,7 +190,7 @@ function drawBattleHero(actorEntity, positionX, positionY, width, height) {
 }
 
 function drawBattleLord(boss, positionX, positionY, width, height) {
-  let animation = boss.stunTime > 0 ? 'hurt' : boss.state === 'attack' || boss.state === 'hurt' ? boss.state : 'idle';
+  let animation = boss.state === 'death' ? 'death' : boss.state === 'attack' || boss.state === 'special' || boss.state === 'hurt' ? boss.state : boss.stunTime > 0 ? 'hurt' : 'idle';
   if (!drawSpriteFrame(context, 'lord', animation, boss.animationTime, positionX, positionY, width, height, -1)) {
     context.fillStyle = '#211a2d';
     context.beginPath();
@@ -207,7 +208,7 @@ function drawBattleLord(boss, positionX, positionY, width, height) {
     drawRectangle(positionX + width * 0.59, positionY + height * 0.47, width * 0.15, height * 0.05, '#ffdb68');
     drawRectangle(positionX + width * 0.4, positionY + height * 0.12, width * 0.22, height * 0.06, '#ffcc62');
   }
-  if (bossShieldActive) {
+  if (bossShieldActive && boss.health > 0) {
     context.strokeStyle = '#9b63d8';
     context.lineWidth = 4;
     context.beginPath();
@@ -272,17 +273,18 @@ function renderBossBattle() {
   drawBattleHero(alex, 145, 205, 95, 127);
   drawBattleHero(coline, 270, 205, 95, 127);
 
-  drawBattlePanel(20, 20, 330, 105);
+  drawBattlePanel(20, 20, 540, 105);
   drawBattleText('LORD MOKA  Nv. 5', 40, 51, 17);
+  drawBattleText(`PHASE ${bossPhase}`, 405, 51, 15, '#7543a5', 135);
   drawBattleHealthBar(40, 68, 285, boss.health, boss.maxHealth, '#e77b67');
   drawBattleText(`PV ${Math.max(0, boss.health)} / ${boss.maxHealth}`, 40, 101, 14);
-  drawBattleText(
-    bossShieldActive ? 'BOUCLIER ACTIF' : boss.stunTime > 0 ? 'ÉTOURDI !' : 'BOUCLIER DÉSACTIVÉ',
-    185,
-    101,
-    13,
-    bossShieldActive ? '#7543a5' : boss.stunTime > 0 ? '#b97900' : '#347a4b',
-  );
+  drawBattleText(bossShieldActive ? `Bouclier ${battleState.shieldHits}/3` : 'Bouclier brisé', 190, 101, 13, bossShieldActive ? '#7543a5' : '#347a4b', 180);
+  drawBattleText(boss.stunTime > 0 ? 'ÉTOURDI' : 'Pas étourdi', 405, 101, 13, boss.stunTime > 0 ? '#b97900' : '#55515c', 135);
+  drawBattlePanel(20, 135, 540, 60);
+  const announcedAttack = battleState.payload?.announcement || battleState.announcedAttack;
+  const targetNames = announcedAttack?.targets.filter((actorEntity) => actorEntity.lives > 0).map((actorEntity) => actorEntity.id === 'alex' ? 'Alex' : 'Coline').join(' et ') || 'aucune cible';
+  drawBattleText('PROCHAINE ATTAQUE', 40, 157, 13, '#7543a5');
+  drawBattleText(`${announcedAttack?.name || '—'} → ${targetNames}`, 40, 180, 14, '#28243a', 500);
 
   drawBattlePanel(20, 320, 565, 215);
   let turnLabel = battleState.resolving
@@ -306,7 +308,7 @@ function renderBossBattle() {
 
   let actionLabels = [
     'ATTAQUER',
-    `POUVOIR  x${activePlayer.specialUses}`,
+    `${activePlayer.id === 'coline' ? 'DANS TA FACE' : 'TONI… EWWW'}  x${activePlayer.specialUses}`,
     `OBJET  x${activePlayer.items}`,
     'DEFENDRE',
   ];
@@ -321,25 +323,27 @@ function renderBossBattle() {
     let [positionX, positionY] = actionPositions[index];
     let rect = { positionX: positionX - 8, positionY: positionY - 25, width: 235, height: 34 };
     battleState.actionRects.push(rect);
-    let isSelected = battleState.actionIndex === index;
-    drawRectangle(rect.positionX, rect.positionY, rect.width, rect.height, battleState.resolving ? '#ddd8cf' : isSelected ? '#ffd79a' : '#fffdf4');
+    let available = !battleState.resolving && battleActionAvailable(index);
+    let isSelected = available && battleState.actionIndex === index;
+    drawRectangle(rect.positionX, rect.positionY, rect.width, rect.height, !available ? '#d0ccca' : isSelected ? '#ffd79a' : '#fffdf4');
     context.strokeStyle = isSelected ? '#a44881' : '#28243a';
     context.lineWidth = isSelected ? 3 : 2;
     context.strokeRect(rect.positionX + 1, rect.positionY + 1, rect.width - 2, rect.height - 2);
     drawBattleText(isSelected ? '>' : ' ', positionX + 2, positionY - 3, 15, '#a44881');
-    drawBattleText(actionLabel, positionX + 22, positionY - 3, 14, '#28243a', rect.width - 35);
+    drawBattleText(actionLabel, positionX + 22, positionY - 3, 14, available ? '#28243a' : '#77727a', rect.width - 35);
   });
   drawBattleText('Clic ou Flèches puis Entrée', 42, 526, 14, '#55515c');
 
   drawBattlePanel(600, 320, 345, 215);
   drawBattleText('EQUIPE', 620, 348, 17);
-  let teamActors = [activePlayer, partner];
+  let teamActors = [activePlayer, partner].sort((first, second) => first.id === 'alex' ? -1 : second.id === 'alex' ? 1 : 0);
   teamActors.forEach((actorEntity, index) => {
     if (!actorEntity) return;
     let rowY = 390 + index * 72;
     let actorName = actorEntity.id === 'alex' ? 'ALEX' : 'COLINE';
     let isActive = actorEntity === activePlayer;
     let actorColor = actorEntity.id === 'alex' ? '#287b9e' : '#9a4b7a';
+    if (isActive) drawRectangle(612, rowY - 21, 320, 68, '#ffdfab');
     if (isActive) drawBattleText('>', 620, rowY, 14, actorColor);
     drawBattleText(
       actorEntity.lives <= 0 ? `${actorName}  K.O.` : actorName,
