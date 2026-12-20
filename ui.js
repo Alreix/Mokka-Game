@@ -99,6 +99,14 @@ function menu() {
   overlay.append(cover, content);
 }
 
+function showPlatformGameOver() {
+  if (mode !== 'defeat-animation') return;
+  showMessageScreen('GAME OVER', 'Lord Moka n’a pas encore dit son dernier miaou…', [
+    ['Réessayer', respawnAfterDefeat],
+    ['Retour au menu', menu],
+  ]);
+}
+
 // Keep narrative copy separate from the timing and presentation of each sequence.
 const openingNarrative = [
   ['title', 'LORD MOKA'],
@@ -156,14 +164,33 @@ const transmissionText = [
 
 function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = false) {
   prepareOverlay(`cinematic-screen ${screenClass}`);
+  document.documentElement.classList.add('cinematic-active');
+  document.body.classList.add('cinematic-active');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const timers = new Set();
+  let crawl = null;
+  let crawlWindow = null;
+  let scrollPosition = 0;
+  let lastFrameTime = null;
+  let accelerated = false;
+  let nextSequence = null;
   const session = {
     paused: false,
     finished: false,
+    frameId: null,
     cleanup() {
+      if (session.frameId !== null) window.cancelAnimationFrame(session.frameId);
+      session.frameId = null;
       for (const timer of timers) window.clearTimeout(timer.id);
       timers.clear();
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('resize', onResize);
+      document.documentElement.classList.remove('cinematic-active');
+      document.body.classList.remove('cinematic-active');
+      heldKeys.clear();
+      pressedKeys.clear();
       if (session.paused) resumeAudio();
       if (activeCinematic === session) activeCinematic = null;
     },
@@ -187,12 +214,26 @@ function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = fal
   const controls = document.createElement('div');
   controls.className = 'cinematic-controls';
   let continueButton = null;
-  const pauseButton = createButton('Pause', () => {
+  const instructions = document.createElement('span');
+  instructions.className = 'cinematic-instructions';
+  instructions.textContent = '↓ Maintenir pour accélérer · Espace pour mettre en pause';
+  const buttons = document.createElement('div');
+  buttons.className = 'cinematic-buttons';
+  const pauseButton = createButton('Pause', togglePause);
+  function togglePause() {
     session.paused = !session.paused;
     if (session.paused) suspendAudio();
     else resumeAudio();
     overlay.classList.toggle('cinematic-paused', session.paused);
     pauseButton.textContent = session.paused ? 'Reprendre' : 'Pause';
+    if (continueButton) continueButton.disabled = session.paused;
+    if (session.paused && session.frameId !== null) {
+      window.cancelAnimationFrame(session.frameId);
+      session.frameId = null;
+      lastFrameTime = null;
+    } else if (!session.paused) {
+      startCrawlFrame();
+    }
     for (const timer of timers) {
       if (session.paused) {
         window.clearTimeout(timer.id);
@@ -201,22 +242,73 @@ function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = fal
         timer.start();
       }
     }
-  });
+  }
+  function onKeyDown(event) {
+    if (event.key === 'ArrowDown' || event.code === 'Space') event.preventDefault();
+    if (event.key === 'ArrowDown') accelerated = true;
+    if (event.code === 'Space' && !event.repeat) togglePause();
+  }
+  function onKeyUp(event) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      accelerated = false;
+    }
+    if (event.code === 'Space') event.preventDefault();
+  }
+  function onBlur() { accelerated = false; }
+  function onResize() {
+    if (crawlWindow && scrollPosition > 0) {
+      scrollPosition += crawlWindow.clientHeight - (session.viewportHeight || 0);
+      crawl.style.transform = `translate(-50%, ${scrollPosition}px)`;
+    }
+    if (crawlWindow) session.viewportHeight = crawlWindow.clientHeight;
+    lastFrameTime = null;
+  }
+  window.addEventListener('keydown', onKeyDown, true);
+  window.addEventListener('keyup', onKeyUp, true);
+  window.addEventListener('blur', onBlur);
+  window.addEventListener('resize', onResize);
   const finish = () => {
     if (session.finished || activeCinematic !== session) return;
     session.finished = true;
     session.cleanup();
     onFinish();
   };
-  controls.append(pauseButton, createButton(skipLabel, finish));
+  buttons.append(pauseButton, createButton(skipLabel, finish));
+  controls.append(instructions, buttons);
   overlay.append(controls);
 
+  function startCrawlFrame() {
+    if (crawl && !reducedMotion && !session.paused && session.frameId === null) {
+      lastFrameTime = null;
+      session.frameId = window.requestAnimationFrame(updateCrawl);
+    }
+  }
+
+  function updateCrawl(timestamp) {
+    session.frameId = null;
+    if (activeCinematic !== session || session.paused || !crawl) return;
+    if (lastFrameTime !== null) {
+      const elapsedSeconds = Math.min((timestamp - lastFrameTime) / 1000, 0.1);
+      scrollPosition -= 38 * (accelerated ? 3 : 1) * elapsedSeconds;
+      crawl.style.transform = `translate(-50%, ${scrollPosition}px)`;
+    }
+    lastFrameTime = timestamp;
+    if (scrollPosition + crawl.getBoundingClientRect().height <= 0) {
+      const next = nextSequence;
+      clearScene();
+      next();
+      return;
+    }
+    session.frameId = window.requestAnimationFrame(updateCrawl);
+  }
+
   function showCrawl(lines, next) {
+    nextSequence = next;
     const windowElement = document.createElement('div');
     windowElement.className = 'cinematic-window';
-    const perspective = document.createElement('div');
-    perspective.className = 'cinematic-perspective';
-    const crawl = document.createElement('div');
+    crawlWindow = windowElement;
+    crawl = document.createElement('div');
     crawl.className = 'cinematic-crawl';
     for (const [kind, copy] of lines) {
       const paragraph = document.createElement('p');
@@ -224,25 +316,38 @@ function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = fal
       paragraph.textContent = copy;
       crawl.append(paragraph);
     }
-    perspective.append(crawl);
-    windowElement.append(perspective);
+    windowElement.append(crawl);
     overlay.insertBefore(windowElement, controls);
     if (reducedMotion) {
-      continueButton = createButton('Continuer', next);
-      controls.insertBefore(continueButton, controls.lastChild);
+      windowElement.classList.add('cinematic-window--manual');
+      let paragraphIndex = 0;
+      const paragraphs = [...crawl.children];
+      const showParagraph = () => {
+        if (session.paused) return;
+        if (paragraphIndex === paragraphs.length) {
+          clearScene();
+          next();
+          return;
+        }
+        crawl.replaceChildren(paragraphs[paragraphIndex++]);
+      };
+      continueButton = createButton('Continuer', showParagraph);
+      buttons.insertBefore(continueButton, buttons.lastChild);
+      showParagraph();
       return;
     }
-    const wordCount = lines.reduce((total, [, copy]) => total + copy.trim().split(/\s+/).length, 0);
-    const travel = crawl.scrollHeight + windowElement.clientHeight;
-    const duration = Math.max(travel / 38, wordCount / 2.6);
-    crawl.style.setProperty('--cinematic-travel', `${travel}px`);
-    crawl.style.animationDuration = `${duration}s`;
-    crawl.addEventListener('animationend', (event) => {
-      if (event.target === crawl && activeCinematic === session && !session.paused) next();
-    }, { once: true });
+    scrollPosition = windowElement.clientHeight;
+    session.viewportHeight = scrollPosition;
+    crawl.style.transform = `translate(-50%, ${scrollPosition}px)`;
+    startCrawlFrame();
   }
 
   function clearScene() {
+    if (session.frameId !== null) window.cancelAnimationFrame(session.frameId);
+    session.frameId = null;
+    crawl = null;
+    crawlWindow = null;
+    accelerated = false;
     if (continueButton) continueButton.remove();
     continueButton = null;
     for (const child of [...overlay.children]) if (child !== controls) child.remove();

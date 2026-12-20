@@ -74,6 +74,24 @@ function createLevelSnapshot() {
   };
 }
 
+// Keep the final death frame visible before opening the persistent Game Over screen.
+let defeatAnimationRemaining = 0;
+function beginPlatformDefeat(actorEntity) {
+  if (mode !== 'play') return;
+  mode = 'defeat-animation';
+  actorEntity.lives = 0;
+  actorEntity.state = 'death';
+  actorEntity.animationTime = 0;
+  actorEntity.attack = 0;
+  actorEntity.velocityX = 0;
+  heldKeys.clear();
+  pressedKeys.clear();
+  const deathSheet = spriteSheets.get(`${actorEntity.id}/death`);
+  defeatAnimationRemaining = deathSheet?.image?.complete && deathSheet.image.naturalWidth
+    ? deathSheet.frameCount / deathSheet.framesPerSecond + 0.15 : 0.55;
+  playMusic('defeat');
+}
+
 function respawnAfterDefeat() {
   if (!levelSnapshot) {
     startLevel(currentLevelIndex);
@@ -115,9 +133,11 @@ function respawnAfterDefeat() {
   levelElapsed = 0;
   bossShieldActive = true;
   bossPhase = 1;
-  cameraOffset = 0;
+  cameraOffset = Math.max(0, Math.min(worldWidth - VIEWPORT_WIDTH, activePlayer.positionX - VIEWPORT_WIDTH * 0.38));
   heldKeys.clear();
   pressedKeys.clear();
+  mode = 'play';
+  overlay.style.display = 'none';
   playMusic(`level${currentLevelIndex + 1}`);
   showNotice('Protection temporaire !');
 }
@@ -442,6 +462,12 @@ function updateHeartPickups(deltaTime) {
 // Update menus, controls, actors, enemies, projectiles, and level progress.
 function updateGame(deltaTime) {
   gameTime += deltaTime;
+  if (mode === 'defeat-animation') {
+    activePlayer.animationTime += deltaTime;
+    defeatAnimationRemaining -= deltaTime;
+    if (defeatAnimationRemaining <= 0) showPlatformGameOver();
+    return;
+  }
   if (mode === 'battle') {
     updateBattle(deltaTime);
     return;
@@ -519,6 +545,7 @@ function updateGame(deltaTime) {
     if (hazard.type === 'electric-floor' && (!activePlayer.isGrounded || activePlayer.positionY + activePlayer.height < FLOOR_Y - 1)) continue;
     if (hazard.type === 'wifi-pulse' && activePlayer.isCrouching) continue;
     if (rectanglesOverlap(activePlayer, hazard)) damagePlayer(activePlayer);
+    if (mode !== 'play') return;
   }
   if (currentLevelIndex !== 4 && activePlayer.positionX > 1750 && checkpoint === 80) {
   checkpoint = 1750;
@@ -579,6 +606,7 @@ function updateGame(deltaTime) {
       if (enemyActor.isContactDangerous && enemyActor.attackTime > 0 && !enemyActor.contactDamageApplied) {
         enemyActor.contactDamageApplied = true;
         damagePlayer(actorEntity);
+        if (mode !== 'play') return;
       }
     }
   }
@@ -591,6 +619,7 @@ function updateGame(deltaTime) {
         if (actorEntity.lives > 0 && rectanglesOverlap(projectile, actorEntity)) {
           let projectileDamage = Number.isFinite(projectile.damage) && projectile.damage > 0 ? projectile.damage : 0.5;
           damagePlayer(actorEntity, projectileDamage);
+          if (mode !== 'play') return;
           projectile.life = 0;
           break;
         }
