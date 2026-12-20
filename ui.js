@@ -14,7 +14,23 @@ function saveProgress() {
 // Restore the last valid level, if local storage is available.
 function getSavedLevel() {
   try {
-    return Math.max(0, Math.min(4, Number(localStorage.getItem('moka-level')) || 0));
+    const savedLevel = localStorage.getItem('moka-level');
+
+    if (savedLevel === null || savedLevel.trim() === '') {
+      return 0;
+    }
+
+    const levelIndex = Number(savedLevel);
+
+    if (
+      !Number.isInteger(levelIndex) ||
+      levelIndex < 0 ||
+      levelIndex >= levels.length
+    ) {
+      return 0;
+    }
+
+    return levelIndex;
   } catch {
     return 0;
   }
