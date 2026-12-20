@@ -22,6 +22,7 @@ function createPlayer(id, positionX) {
     invulnerabilityTime: 0,
     cooldown: 0,
     attack: 0,
+    meleeHitIds: [],
     state: 'idle',
     animationTime: 0,
   };
@@ -32,6 +33,7 @@ function createEnemy(id, positionX, isElite = false) {
   let isBoss = id === 'lord',
     isFlying = ['drone', 'miaougpt'].includes(id),
     isRanged = !isBoss && !['mower', 'vacuum', 'scooter', 'zombie'].includes(id),
+    isContactDangerous = ['mower', 'vacuum', 'scooter', 'zombie'].includes(id),
     health = isBoss ? 36 : id === 'miaougpt' ? 6 : isElite ? 4 : 2.5;
   return {
     id,
@@ -48,8 +50,10 @@ function createEnemy(id, positionX, isElite = false) {
     attackTime: 0,
     attackWindup: 0,
     hurtTime: 0,
+    contactDamageApplied: false,
     origin: positionX,
     isFlying,
+    isContactDangerous,
     state: 'idle',
     animationTime: 0,
     deathTime: 0,

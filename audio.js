@@ -1,7 +1,7 @@
 const musicTracks = {
   intro: {
-    bpm: 88,
-    melody: [67, null, 71, 74, 79, null, 74, 71, 67, null, 71, 74, 81, null, 79, 74],
+    bpm: 82,
+    melody: [55, null, 62, 67, 71, null, 74, 79, 76, 74, 71, 67, 69, null, 74, 79],
     bass: [43, 50, 55, 50, 40, 47, 52, 47],
   },
   level1: {
@@ -30,9 +30,9 @@ const musicTracks = {
     bass: [35, 42, 47, 42, 33, 40, 45, 40],
   },
   ending: {
-    bpm: 92,
-    melody: [72, null, 76, 79, 84, 79, 76, null, 74, null, 77, 81, 86, 81, 77, null],
-    bass: [36, 43, 48, 43, 38, 45, 50, 45],
+    bpm: 72,
+    melody: [72, null, 76, 79, null, 76, 74, null, 69, null, 72, 76, null, 72, 67, null],
+    bass: [36, null, 43, null, 41, null, 48, null],
   },
   defeat: {
     bpm: 72,
@@ -94,6 +94,18 @@ function stopMusic() {
     musicGain.gain.setTargetAtTime(0, audio.currentTime, 0.04);
     musicGain = null;
   }
+}
+
+function suspendAudio() {
+  const context = getAudioContext();
+  if (!context || context.state === 'suspended') return;
+  context.suspend().catch((error) => console.warn('Could not suspend audio:', error));
+}
+
+function resumeAudio() {
+  const context = getAudioContext();
+  if (!context || context.state === 'running') return;
+  context.resume().catch((error) => console.warn('Could not resume audio:', error));
 }
 
 function playMusic(trackName) {

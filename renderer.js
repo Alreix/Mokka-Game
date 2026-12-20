@@ -124,8 +124,8 @@ function drawEnemy(enemyActor) {
   }
 }
 
-function drawBattlePanel(positionX, positionY, width, height) {
-  drawRectangle(positionX, positionY, width, height, '#f5f2df');
+function drawBattlePanel(positionX, positionY, width, height, backgroundColor = '#f5f2df') {
+  drawRectangle(positionX, positionY, width, height, backgroundColor);
   context.strokeStyle = '#28243a';
   context.lineWidth = 4;
   context.strokeRect(positionX + 2, positionY + 2, width - 4, height - 4);
@@ -210,20 +210,24 @@ function drawBattleLord(boss, positionX, positionY, width, height) {
 }
 
 function drawBattleMessage(message, positionX, positionY, maxWidth) {
-  context.font = 'bold 14px monospace';
+  context.font = 'bold 12px monospace';
   context.fillStyle = '#28243a';
-  let words = message.split(' '),
-    line = '',
-    lines = [];
+  let words = message.split(' ');
+  let line = '';
+  let lines = [];
   for (let word of words) {
     let candidate = line ? `${line} ${word}` : word;
     if (line && context.measureText(candidate).width > maxWidth) {
       lines.push(line);
       line = word;
-    } else line = candidate;
+    } else {
+      line = candidate;
+    }
   }
   if (line) lines.push(line);
-  lines.slice(0, 2).forEach((messageLine, index) => context.fillText(messageLine, positionX, positionY + index * 19));
+  lines.slice(0, 2).forEach((messageLine, index) => {
+    context.fillText(messageLine, positionX, positionY + index * 15);
+  });
 }
 
 function renderBossBattle() {
@@ -268,38 +272,81 @@ function renderBossBattle() {
     bossShieldActive ? '#7543a5' : boss.stunTime > 0 ? '#b97900' : '#347a4b',
   );
 
-  drawBattlePanel(20, 365, 565, 160);
-  drawBattleMessage(battleState.message, 42, 394, 520);
-  let actions = [
+  drawBattlePanel(20, 320, 565, 215);
+  let turnLabel = battleState.resolving
+    ? battleState.phase === 'bossReaction'
+      ? 'CONTRE-ATTAQUE DE LORD MOKA'
+      : 'TOUR EN COURS'
+    : `À TOI : ${activePlayer.id === 'alex' ? 'ALEX' : 'COLINE'}`;
+  let turnPanelColor = battleState.resolving
+    ? '#9a83b4'
+    : activePlayer.id === 'alex'
+      ? '#bceafa'
+      : '#efb3d3';
+  let turnTextColor = battleState.resolving
+    ? '#fff7cf'
+    : activePlayer.id === 'alex'
+      ? '#235d76'
+      : '#87355f';
+  drawBattlePanel(42, 331, 521, 38, turnPanelColor);
+  drawBattleText(turnLabel, 52, 357, 16, turnTextColor);
+  drawBattleMessage(battleState.message, 42, 385, 521);
+
+  let actionLabels = [
     'ATTAQUER',
-    `POUVOIR x${activePlayer.specialUses}`,
-    `OBJET x${activePlayer.items}`,
-    'DÉFENDRE',
+    `POUVOIR  x${activePlayer.specialUses}`,
+    `OBJET  x${activePlayer.items}`,
+    'DEFENDRE',
   ];
   let actionPositions = [
-    [42, 454],
-    [310, 454],
-    [42, 486],
-    [310, 486],
+    [42, 452],
+    [310, 452],
+    [42, 487],
+    [310, 487],
   ];
-  actions.forEach((action, index) => {
+  battleState.actionRects = [];
+  actionLabels.forEach((actionLabel, index) => {
     let [positionX, positionY] = actionPositions[index];
-    if (battleState.actionIndex === index) drawBattleText('▶', positionX, positionY, 17, '#a44881');
-    drawBattleText(action, positionX + 22, positionY, 16);
+    let rect = { positionX: positionX - 8, positionY: positionY - 25, width: 235, height: 34 };
+    battleState.actionRects.push(rect);
+    let isSelected = battleState.actionIndex === index;
+    drawRectangle(rect.positionX, rect.positionY, rect.width, rect.height, battleState.resolving ? '#ddd8cf' : isSelected ? '#ffd79a' : '#fffdf4');
+    context.strokeStyle = isSelected ? '#a44881' : '#28243a';
+    context.lineWidth = isSelected ? 3 : 2;
+    context.strokeRect(rect.positionX + 1, rect.positionY + 1, rect.width - 2, rect.height - 2);
+    drawBattleText(isSelected ? '>' : ' ', positionX + 2, positionY - 3, 15, '#a44881');
+    drawBattleText(actionLabel, positionX + 22, positionY - 3, 14);
   });
-  drawBattleText('Flèches : choisir  ·  Entrée : valider', 42, 514, 12, '#55515c');
+  drawBattleText('Clic ou Flèches puis Entrée', 42, 526, 14, '#55515c');
 
-  drawBattlePanel(600, 365, 345, 160);
-  drawBattleText('ÉQUIPE', 620, 393, 15);
-  for (let [index, actorEntity] of [activePlayer, partner].entries()) {
-    let rowY = 426 + index * 46;
-    if (actorEntity === activePlayer) drawBattleText('▶', 620, rowY, 15, '#a44881');
-    drawBattleText(actorEntity.id === 'alex' ? 'ALEX' : 'COLINE', 642, rowY, 14);
-    drawBattleHealthBar(730, rowY - 12, 185, actorEntity.lives, actorEntity.maxLives, '#64ad67');
-    drawBattleText(`PV ${actorEntity.lives} / ${actorEntity.maxLives}`, 730, rowY + 9, 12);
-    drawBattleText(`Pouvoir ${actorEntity.specialUses}/3 · Objets ${actorEntity.items}/3`, 730, rowY + 22, 10, '#55515c');
-  }
-  drawBattleText('Moka contre-attaque, sauf s’il est étourdi !', 620, 514, 11, '#55515c');
+  drawBattlePanel(600, 320, 345, 215);
+  drawBattleText('EQUIPE', 620, 348, 17);
+  let teamActors = [activePlayer, partner];
+  teamActors.forEach((actorEntity, index) => {
+    if (!actorEntity) return;
+    let rowY = 390 + index * 72;
+    let actorName = actorEntity.id === 'alex' ? 'ALEX' : 'COLINE';
+    let isActive = actorEntity === activePlayer;
+    let actorColor = actorEntity.id === 'alex' ? '#287b9e' : '#9a4b7a';
+    if (isActive) drawBattleText('>', 620, rowY, 14, actorColor);
+    drawBattleText(
+      actorEntity.lives <= 0 ? `${actorName}  K.O.` : actorName,
+      642,
+      rowY,
+      14,
+      isActive ? actorColor : '#55515c',
+    );
+    drawBattleHealthBar(
+      730,
+      rowY - 8,
+      185,
+      actorEntity.lives,
+      actorEntity.maxLives,
+      actorEntity.id === 'alex' ? '#64a7c8' : '#bd6f9d',
+    );
+    drawBattleText(`PV ${actorEntity.lives} / ${actorEntity.maxLives}`, 730, rowY + 21, 15);
+    drawBattleText(`Pouvoir ${actorEntity.specialUses}/3 · Objets ${actorEntity.items}/3`, 730, rowY + 43, 12, '#55515c');
+  });
 }
 
 function drawFallbackBackground(levelIndex) {
@@ -595,7 +642,7 @@ function renderGame() {
     drawText('SORTIE', worldWidth - 95, 338, 15);
   }
   for (let enemyActor of enemies) drawEnemy(enemyActor);
-  for (let pickup of heartPickups) drawText('♥', pickup.positionX, pickup.positionY + 20, 24, '#ff577d');
+  for (let pickup of heartPickups) drawText('♥', pickup.positionX, pickup.positionY + 20 + (pickup.groundedVisualOffset || 0), 24, '#ff577d');
   if (partner) drawActor(partner);
   if (activePlayer) drawActor(activePlayer);
   for (let projectile of projectiles) drawRectangle(projectile.positionX, projectile.positionY, projectile.width, projectile.height, projectile.color);
