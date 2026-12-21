@@ -41,6 +41,16 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
   run('cameraOffset=0;activePlayer.lives=2.5;heartPickups.push({positionX:240,positionY:430,width:24,height:24,healing:1,groundedVisualOffset:2});');
   render();
   assert(has('/layers/01-')&&has('/layers/02-')&&has('/layers/03-')&&has('/layers/04-')&&has('/layers/05-'));
+  // Every visible platform must apply the shared eight-unit visual contact compensation.
+  const visiblePlatforms=JSON.parse(run('JSON.stringify(platforms.filter(p=>mokkaVisible(p.positionX,p.width)&&!p.disabled))'));
+  const platformDraws=draws.filter(d=>d[0].includes('/platforms/'));
+  assert.equal(platformDraws.length,visiblePlatforms.length);
+  for(let j=0;j<platformDraws.length;j++){
+    const [src,sx,sy,sw,sh,x,y,w,h]=platformDraws[j],p=visiblePlatforms[j];
+    const surface=i===0?(src.includes('medium')?62:60):i===1?3:1;
+    assert.equal(x,p.positionX);assert.equal(w,p.width);
+    assert(Math.abs(y+surface*h/sh-(p.positionY-8))<1e-8,'platform surface alignment '+src);
+  }
   assert(has('/platforms/'));assert(has('/heart-full')&&has('/heart-empty'));assert(rects.some(a=>a[2]===8&&a[3]===16),'half heart clip');
   const pickup=gfx.getPickup().src;assert(draws.some(d=>d[0]===pickup));
   assert(texts.some(s=>s.includes('1/5')||s.includes('2/5')||s.includes('3/5')||s.includes('4/5')));

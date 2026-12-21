@@ -148,7 +148,10 @@ function mokkaPlatform(platform, level,index) {
   const path='assets/levels/'+(level+1)+'/platforms/'+name;
   const b=MOKKA_RENDER_BOUNDS[path];
   const h=b?Math.max(14,Math.min(42,Math.round(platform.width*(b[3]-b[1])/(b[2]-b[0])))):20;
-  return mokkaImage(path,platform.positionX,platform.positionY,platform.width,h);
+  // Align the solid ledge surface, not the decorative foliage, with the collision plane.
+  const surfaceSourceY = level === 0 ? (short ? 62 : 60) : level === 1 ? 3 : 1;
+  const surfaceOffset = b ? surfaceSourceY * h / (b[3] - b[1]) : 0;
+  return mokkaImage(path,platform.positionX,platform.positionY-surfaceOffset-8,platform.width,h);
 }
 function mokkaHazard(h,active,warning) {
   const phase=active?2:warning?1:0;
