@@ -160,8 +160,8 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
    assert(draws.some(d=>id.some(k=>d[0]===gfx.bossManifest.effects[k].path)),attack);
  }
  run('battleState.phase="bossWindup";battleState.payload.announcement.name="Gamelle orbitale"');render();assert(has('orbital-bowl-v01'));
- run('battleState.phase="phaseDialogue";bossPhase=2');render();assert(has('phase-2-protocol'));
- run('battleState.phase="phaseDialogue";bossPhase=3');render();assert(has('phase-3-rage'));
+ run('battleState.phase="phaseDialogue";battleState.phaseRemaining=4;bossPhase=2');render();assert(has('phase-2-protocol'));
+ run('battleState.phase="phaseDialogue";battleState.phaseRemaining=4;bossPhase=3');render();assert(has('phase-3-rage'));
  run('battleState.phase="bossDeath";enemies[0].health=0;enemies[0].state="death"');render();assert(has('defeat-dissolve'));
  console.log('PASS boss: exact boxes/actions, all 6 attacks, phase transition, defeat, shield, required text; no state mutation');
  run("mode='menu'"); await gfx.releaseLevel();const n=requests.length;render();assert.equal(requests.length,n);

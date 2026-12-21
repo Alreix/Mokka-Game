@@ -252,6 +252,8 @@ function battleAnimationDuration(actorEntity, state) {
   return sheet ? sheet.frameCount / sheet.framesPerSecond : 0.5;
 }
 
+const BATTLE_MESSAGE_SECONDS = Object.freeze({ action: 2.5, special: 3.5, announcement: 3, phase: 4 });
+
 const bossPhaseAttacks = [
   { basic: 'Coup de patte royal', special: 'Laser du pointeur rouge', dialogue: 'Vous osez défier votre souverain ?' },
   { basic: 'Combo de griffes', special: 'Pluie de notifications', dialogue: 'MiaouGPT, active le protocole de destruction des humains !' },
@@ -424,9 +426,17 @@ function beginBossCounter() {
     emitGameEvent('boss.stunned');
     battleState.message = 'Lord Moka manque son tour.';
     battleState.phase = 'turnPause';
-    battleState.phaseRemaining = 0.6;
+    battleState.phaseRemaining = BATTLE_MESSAGE_SECONDS.action;
     return;
   }
+  battleState.phase = 'bossAnnouncement';
+  battleState.phaseRemaining = BATTLE_MESSAGE_SECONDS.announcement;
+  battleState.message = `Lord Moka prépare ${payload.announcement.name} !`;
+}
+
+function startBossWindup() {
+  const boss = enemies[0];
+  const payload = battleState.payload;
   battleState.phase = 'bossWindup';
   payload.counterDuration = battleAnimationDuration(boss, payload.announcement.special ? 'special' : 'attack');
   battleState.phaseRemaining = payload.counterDuration / 2;
@@ -471,23 +481,35 @@ function resolveBattleSequenceStep() {
       battleState.phaseRemaining = payload.duration / 2;
       break;
     case 'playerRecovery':
+      battleState.phase = 'playerRead';
+      battleState.phaseRemaining = Math.max(0, (payload.actionIndex === 1 ? BATTLE_MESSAGE_SECONDS.special : BATTLE_MESSAGE_SECONDS.action) - payload.duration / 2);
+      break;
+    case 'playerRead':
       if (payload.phaseDialogue) {
         battleState.message = payload.phaseDialogue;
         payload.phaseDialogue = null;
         battleState.phase = 'phaseDialogue';
-        battleState.phaseRemaining = 1.4;
+        battleState.phaseRemaining = BATTLE_MESSAGE_SECONDS.phase;
       } else beginBossCounter();
       break;
     case 'phaseDialogue':
       beginBossCounter();
+      break;
+    case 'bossAnnouncement':
+      startBossWindup();
       break;
     case 'bossWindup':
       resolveBossCounter();
       battleState.phase = 'bossRecovery';
       battleState.phaseRemaining = Math.max(payload.counterDuration / 2,
         activePlayer.lives <= 0 && partner.lives <= 0 ? battleAnimationDuration(activePlayer, 'death') : 0);
+      payload.recoveryDuration = battleState.phaseRemaining;
       break;
     case 'bossRecovery':
+      battleState.phase = 'bossRead';
+      battleState.phaseRemaining = Math.max(0, (payload.announcement.special ? BATTLE_MESSAGE_SECONDS.special : BATTLE_MESSAGE_SECONDS.action) - payload.recoveryDuration);
+      break;
+    case 'bossRead':
     case 'turnPause':
       advanceBattleTurn(battleState.message);
       break;

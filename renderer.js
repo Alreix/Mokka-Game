@@ -625,8 +625,8 @@ function renderBossBattle() {
     const spec=mokkaGraphics()?.getPowerEffect(payload.actor.id,'impact');
     mokkaFrame(spec,Math.max(0,payload.duration/2-battleState.phaseRemaining),745,189,145,145,spec?.anchorNormalized);
   }
-  if(battleState.phase==='phaseDialogue' && bossPhase>=2)
-    mokkaBossFX(bossPhase===2?'phase-2-protocol':'phase-3-rage',1.4-battleState.phaseRemaining,745,189);
+  if(battleState.phase==='phaseDialogue' && bossPhase>=2 && BATTLE_MESSAGE_SECONDS.phase-battleState.phaseRemaining < 1.4)
+    mokkaBossFX(bossPhase===2?'phase-2-protocol':'phase-3-rage',BATTLE_MESSAGE_SECONDS.phase-battleState.phaseRemaining,745,189);
   if(battleState.phase==='bossDeath') mokkaBossFX('defeat-dissolve',boss.animationTime,745,189);
   mokkaBossAttackFX();
   mokkaFeedback(true);
@@ -646,7 +646,7 @@ function renderBossBattle() {
 
   drawBattlePanel(20, 320, 565, 215);
   let turnLabel = battleState.resolving
-    ? ['bossWindup','bossRecovery'].includes(battleState.phase)
+    ? ['bossAnnouncement','bossWindup','bossRecovery','bossRead'].includes(battleState.phase)
       ? 'CONTRE-ATTAQUE DE LORD MOKA'
       : 'TOUR EN COURS'
     : `À TOI : ${activePlayer.id === 'alex' ? 'ALEX' : 'COLINE'}`;
