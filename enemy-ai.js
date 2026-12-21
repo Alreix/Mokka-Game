@@ -31,6 +31,7 @@ function setEnemyAnimation(enemyActor, animation) {
 
 function interruptEnemyAttack(enemyActor, reason = 'hurt') {
   if (!ENEMY_BEHAVIORS[enemyActor.id]) return;
+  cancelActorEvent('enemy.windup', enemyActor);
   enemyActor.aiState = reason;
   enemyActor.aiTimer = 0;
   enemyActor.attackRemaining = 0;
@@ -117,6 +118,7 @@ function startEnemyWindup(enemyActor, behavior) {
   enemyActor.attackArea = null;
   enemyActor.attackHit = false;
   setEnemyAnimation(enemyActor, 'idle');
+  actorEvent('enemy.windup', enemyActor);
 }
 
 function launchEnemyProjectile(enemyActor, speed, color, size = 12, gravity = 0, angleOffset = 0) {
@@ -135,6 +137,7 @@ function launchEnemyProjectile(enemyActor, speed, color, size = 12, gravity = 0,
 }
 
 function releaseEnemyAttack(enemyActor, behavior) {
+  cancelActorEvent('enemy.windup', enemyActor);
   const color = ATTACK_COLORS[enemyActor.id];
   switch (enemyActor.id) {
     case 'alien': launchEnemyProjectile(enemyActor, 260, color); break;
@@ -166,6 +169,7 @@ function releaseEnemyAttack(enemyActor, behavior) {
   enemyActor.aiState = 'attack';
   enemyActor.attackRemaining = behavior.duration;
   setEnemyAnimation(enemyActor, 'attack');
+  actorEvent('enemy.attack', enemyActor);
 }
 
 function updateEnemyAttack(enemyActor, deltaTime, behavior) {

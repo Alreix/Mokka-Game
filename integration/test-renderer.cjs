@@ -1,0 +1,86 @@
+/* node integration/test-renderer.cjs <root game> <optional reference dir>
+   Game scripts are read from root game; no file changes. Canvas / Image simulated. */
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const root=path.resolve(process.argv[2]||'.'), ref=path.resolve(process.argv[3]||root);
+const manifest=JSON.parse(fs.readFileSync(path.join(root,'integration/image-optimization-manifest-v01.json')));
+const actual=Object.fromEntries(manifest.files.filter(f=>fs.existsSync(path.join(root,f.path))).map(f=>[f.path,[f.width,f.height]]));
+const requests=[],draws=[],texts=[],rects=[];let stack=0;
+class MockImage{
+ constructor(){this.complete=true;this.naturalWidth=0;this.naturalHeight=0}
+ set src(p){this._src=p;this.complete=false;requests.push(p);this.timer=setTimeout(()=>{this.complete=true;this.timer=null;const a=actual[p];if(a){[this.naturalWidth,this.naturalHeight]=a;this.onload?.()}else this.onerror?.()},1)}
+ get src(){return this._src}
+ removeAttribute(){clearTimeout(this.timer);this._src='';this.complete=true;this.naturalWidth=0;this.naturalHeight=0}
+}
+const ctx=new Proxy({save(){stack++},restore(){assert(stack>0);stack--},measureText(s){return {width:String(s).length*7}},
+ createLinearGradient(){return {addColorStop(){}}},rect(...a){rects.push(a)},
+ drawImage(img,...a){assert(img.naturalWidth&&img.naturalHeight,'not ready');assert(a.every(Number.isFinite),img.src+' '+a);if(a.length===8){assert(a[0]>=0&&a[1]>=0&&a[2]>0&&a[3]>0&&a[0]+a[2]<=img.naturalWidth+0.001&&a[1]+a[3]<=img.naturalHeight+0.001,'source crop '+img.src+' '+a)}draws.push([img.src,...a])},
+ fillText(s,...a){texts.push(String(s));assert(a.every(Number.isFinite))}}, {get(t,k){return k in t?t[k]:(()=>{})}});
+function elem(){return {style:{},append(){},appendChild(){},replaceChildren(){},addEventListener(){},classList:{add(){},remove(){}},getContext(){return ctx}}}
+const canvas=elem(),overlay=elem(),doc={querySelector:s=>s==='#game'?canvas:overlay,createElement:elem};
+const realm=vm.createContext({Image:MockImage,document:doc,window:{addEventListener(){}},localStorage:{getItem(){return null},setItem(){}},requestAnimationFrame(){},cancelAnimationFrame(){},setTimeout,clearTimeout,setInterval,clearInterval,console});
+const run=s=>vm.runInContext(s,realm);
+for(const file of ['config.js','assets.js','audio.js','ui.js','entities.js','combat.js','enemy-ai.js','renderer.js','input.js','game.js']){
+ const dir=['assets.js','renderer.js'].includes(file)?root:ref;
+ let source=fs.readFileSync(path.join(dir,file),'utf8');
+ // Stub only audio implementation; game and UI loaded verbatim; RAF never invokes loop.
+ if(file==='audio.js')source='function playMusic(){} function stopMusic(){} function playSound(){}';
+ run(source);
+}
+const gfx=realm.MOKKA_ASSETS;
+const reset=()=>{draws.length=0;texts.length=0;rects.length=0};
+const has=s=>draws.some(d=>d[0].includes(s));
+const snapshot=()=>run('JSON.stringify({activePlayer,partner,enemies,heartPickups,projectiles,platforms,particles,cameraOffset,levelElapsed,mode,bossPhase,bossShieldActive,battleState:battleState?{...battleState,actionRects:[]}:null})');
+function render(){const before=snapshot();reset();run('renderGame()');assert.equal(stack,0);assert.equal(snapshot(),before,'renderer mutated gameplay')}
+(async()=>{
+ // With the new UI, menu assets are intentionally prepared on startup.
+ if(gfx.stats().scope==='menu') await gfx.prepareMenu();
+ const initialRequests=requests.length;render();assert.equal(requests.length,initialRequests);assert.equal(draws.length,0);
+ for(let i=0;i<4;i++){
+  run('startLevel('+i+')');
+  const r=await gfx.prepareLevel(i);assert.equal(r.errors.length,0);
+  run('cameraOffset=0;activePlayer.lives=2.5;heartPickups.push({positionX:240,positionY:430,width:24,height:24,healing:1,groundedVisualOffset:2});');
+  render();
+  assert(has('/layers/01-')&&has('/layers/02-')&&has('/layers/03-')&&has('/layers/04-')&&has('/layers/05-'));
+  assert(has('/platforms/'));assert(has('/heart-full')&&has('/heart-empty'));assert(rects.some(a=>a[2]===8&&a[3]===16),'half heart clip');
+  const pickup=gfx.getPickup().src;assert(draws.some(d=>d[0]===pickup));
+  assert(texts.some(s=>s.includes('1/5')||s.includes('2/5')||s.includes('3/5')||s.includes('4/5')));
+  assert(texts.some(s=>s.includes('Pouvoir')));
+  assert(draws.findIndex(d=>d[0].includes('/layers/05-'))>draws.findIndex(d=>d[0].includes('/sprites/')));
+  run('cameraOffset=2540;enemies.forEach(e=>e.health=0)');render();assert(has('/portal/'));assert(texts.includes('SORTIE'));
+  assert(draws.some(d=>d[0].includes('/layers/02-')&&d[1]===635));
+  run('cameraOffset=levelHazards[currentLevelIndex][0].positionX-200;levelElapsed=levelHazards[currentLevelIndex][0].period-0.1-levelHazards[currentLevelIndex][0].offset');render();
+  assert(draws.some(d=>d[0].includes('/hazards/')||d[0].includes('hacker-glitch-column')));
+  if(i===3){run('platforms[2].warning=true;platforms[2].disabled=true;cameraOffset=500');render()}
+  run("activePlayer.state='special';activePlayer.attack=.5;cameraOffset=0");render();assert(has('/effects/powers/'));
+  for(const id of [['alien','mower','drone'],['vacuum','toaster','fridge'],['zombie','scooter','vr'],['hacker','printer','toilet']][i]){
+    run('cameraOffset=0;projectiles=[];enemies.forEach(e=>e.health=0);{const e=enemies.find(e=>e.id==='+JSON.stringify(id)+');e.health=e.maxHealth;e.positionX=350;e.attackTargetX=450;e.attackTargetY=350;e.attackTargetFeet=460;releaseEnemyAttack(e,ENEMY_BEHAVIORS[e.id]);}');render();
+    assert(has('/effects/enemies/'+id+'/'), 'enemy VFX '+id);
+  }
+  console.log('PASS level',i+1,': layers in order, endpoint camera, pickups, portal, hazard, platform, power, HUD; no state mutation');
+ }
+ run('startLevel(4)');assert.equal((await gfx.prepareLevel(4)).errors.length,0);render();
+ assert(has('assets/levels/5.png'));assert(has('/sprites/lord/'));assert(has('/sprites/alex/back')&&has('/sprites/coline/back'));assert(has('/shield'));
+ assert.deepEqual(JSON.parse(run('JSON.stringify(battleState.actionRects)')),[[34,427],[302,427],[34,462],[302,462]].map(([positionX,positionY])=>({positionX,positionY,width:235,height:34})));
+ assert(texts.includes('LORD MOKA  Nv. 5')&&texts.includes('PROCHAINE ATTAQUE')&&texts.includes('EQUIPE'));
+ for(const attack of Object.keys(gfx.bossManifest.attacks)){
+   run('battleState.resolving=true;battleState.phase="bossRecovery";battleState.phaseRemaining=.1;battleState.payload={announcement:{name:'+JSON.stringify(attack)+',targets:[activePlayer,partner]},counterDuration:.8}');
+   render();assert(has('/effects/animated/'),attack);
+   const id=gfx.bossManifest.attacks[attack].visualEffects;
+   assert(draws.some(d=>id.some(k=>d[0]===gfx.bossManifest.effects[k].path)),attack);
+ }
+ run('battleState.phase="bossWindup";battleState.payload.announcement.name="Gamelle orbitale"');render();assert(has('orbital-bowl-v01'));
+ run('battleState.phase="phaseDialogue";bossPhase=2');render();assert(has('phase-2-protocol'));
+ run('battleState.phase="phaseDialogue";bossPhase=3');render();assert(has('phase-3-rage'));
+ run('battleState.phase="bossDeath";enemies[0].health=0;enemies[0].state="death"');render();assert(has('defeat-dissolve'));
+ console.log('PASS boss: exact boxes/actions, all 6 attacks, phase transition, defeat, shield, required text; no state mutation');
+ run("mode='menu'"); await gfx.releaseLevel();const n=requests.length;render();assert.equal(requests.length,n);
+ run('startLevel(0)');render();assert(texts.some(s=>s.includes('Pouvoir')));await gfx.prepareLevel(0);
+ assert.equal(gfx.stats().errors,0);assert(requests.every(p=>p.startsWith('assets/')));
+ const missing='assets/levels/1/layers/02-landscape-v01.webp';
+ await gfx.releaseLevel();delete actual[missing];run('startLevel(0)');
+ const fail=await gfx.prepareLevel(0);assert(fail.errors.some(x=>x.path===missing));render();
+ assert(!has('/layers/01-')&&!has('/layers/05-'));assert(texts.some(s=>s.includes('Pouvoir')));
+ const oldCount=requests.filter(p=>p===missing).length;render();render();
+ assert.equal(requests.filter(p=>p===missing).length,oldCount);
+ console.log('PASS pause/menu no cache resurrection, missing layer fallback atomic, no repeated failed request, no network paths');
+})().catch(e=>{console.error(e);process.exitCode=1});

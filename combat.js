@@ -1,3 +1,47 @@
+// Presentation events are emitted only when gameplay actually commits an action.
+// This queue is visual-only: no reference to a mutable actor and no gameplay decisions.
+const feedbackEffects = [];
+const FEEDBACK_LIFETIMES = Object.freeze({impact: .32, electric: .32, landing: .28, heal: .48,
+  'shield-hit': .35, 'shield-break': .55, 'portal-charge': .4});
+function emitGameEvent(type, data = {}, fallback = null) {
+  const event = { type, ...data };
+  if (Object.hasOwn(FEEDBACK_LIFETIMES, event.effect) && Number.isFinite(event.x) && Number.isFinite(event.y)) {
+    if (feedbackEffects.length >= 96) feedbackEffects.shift();
+    feedbackEffects.push({ effect: event.effect, x: event.x, y: event.y, battle: Boolean(event.battle),
+      elapsed: 0, duration: FEEDBACK_LIFETIMES[event.effect] });
+  }
+  // audio.js v02 can implement this synchronous dispatcher. A false return
+  // means unavailable; the current synthesized sounds remain functional.
+  let handled = false;
+  if (typeof playGameEvent === 'function') {
+    try { handled = playGameEvent(event) === true; } catch (error) { console.warn('Audio event unavailable:', error); }
+  }
+  if (!handled && fallback) playSound(...fallback);
+}
+// A source identity belongs to an actor instance, not its species or screen position.
+// This lets the audio layer cancel one enemy's windup without affecting another.
+const feedbackActorKeys = new WeakMap();
+let feedbackActorSequence = 0;
+function feedbackActorKey(actor) {
+  if (!feedbackActorKeys.has(actor)) feedbackActorKeys.set(actor, ++feedbackActorSequence);
+  return feedbackActorKeys.get(actor);
+}
+function actorEvent(type, actor, extra = {}, fallback = null) {
+  emitGameEvent(type, { id: actor.id, sourceKey: feedbackActorKey(actor), x: actor.positionX + actor.width / 2,
+    y: actor.positionY + actor.height / 2, ...extra }, fallback);
+}
+function cancelActorEvent(type, actor) {
+  const key = feedbackActorKeys.get(actor);
+  if (key !== undefined) globalThis.MOKKA_AUDIO?.cancelEvent(type, key);
+}
+function updateFeedback(deltaTime) {
+  for (let i = feedbackEffects.length - 1; i >= 0; i--) {
+    feedbackEffects[i].elapsed += deltaTime;
+    if (feedbackEffects[i].elapsed >= feedbackEffects[i].duration) feedbackEffects.splice(i, 1);
+  }
+}
+function clearFeedback() { feedbackEffects.length = 0; }
+
 // Spawn particles for impact and damage effects.
 function spawnImpactParticles(positionX, positionY, color) {
   for (let index = 0; index < 14; index++)
@@ -34,20 +78,23 @@ function fireProjectile(actorEntity, hostile = false, speed = 450, color = '#ffd
     gravity: options.gravity ?? 0,
     life: options.life ?? 2.5,
     hostile,
+    sourceId: actorEntity.id,
     color,
     damage: validDamage,
   });
-  playSound(hostile ? 180 : 520, 0.06);
+  // Enemy fire is announced once at release (including printer's three shots).
+  if (!hostile) actorEvent('hero.shot', actorEntity, {}, [520, 0.06]);
+  else if (typeof playGameEvent !== 'function') playSound(180, 0.06);
 }
 
 // Apply damage to an actor and handle swapping or defeat.
-function damagePlayer(actorEntity, damageAmount = 0.5) {
+function damagePlayer(actorEntity, damageAmount = 0.5, effect = 'impact') {
   if ((mode !== 'play' && mode !== 'battle') || actorEntity.invulnerabilityTime > 0 || actorEntity.lives <= 0) return;
   let validDamage = Number.isFinite(damageAmount) && damageAmount > 0 ? damageAmount : 0.5;
   actorEntity.lives = Math.max(0, actorEntity.lives - validDamage);
   actorEntity.invulnerabilityTime = 1.5;
   spawnImpactParticles(actorEntity.positionX, actorEntity.positionY, '#ff577d');
-  playSound(100, 0.25);
+  actorEvent(actorEntity.lives === 0 ? 'hero.death' : 'hero.hurt', actorEntity, { effect }, [100, 0.25]);
   if (actorEntity.lives === 0) {
     if (partner && partner.lives > 0 && actorEntity === activePlayer) {
       [activePlayer, partner] = [partner, activePlayer];
@@ -75,6 +122,7 @@ function damageEnemy(enemyActor, damageAmount) {
   enemyActor.hurtTime = 0.24;
   if (!platformEnemy) enemyActor.animationTime = 0;
   spawnImpactParticles(enemyActor.positionX + enemyActor.width / 2, enemyActor.positionY + enemyActor.height / 2, '#ffd18c');
+  if (enemyActor.id !== 'lord') actorEvent(enemyActor.health <= 0 ? 'enemy.death' : 'enemy.hurt', enemyActor, {effect: 'impact'}, enemyActor.health <= 0 ? [260, 0.15] : null);
   if (enemyActor.health <= 0) {
     enemyActor.deathTime = 0.55;
     if (!platformEnemy) enemyActor.state = 'death';
@@ -95,7 +143,11 @@ function damageEnemy(enemyActor, damageAmount) {
       bossShieldActive = false;
       showNotice('MiaouGPT hors service !');
     }
-    playSound(260, 0.15);
+    if (enemyActor.id === 'lord' && mode !== 'battle') playSound(260, 0.15);
+    else if (enemyActor.id !== 'lord' && mode === 'play' && !enemies.some(actor => actor.health > 0)) {
+      emitGameEvent('world.portal-charge', {effect: 'portal-charge', x: worldWidth - 52, y: 405});
+      showNotice('Tous les ennemis sont neutralisés : sortie ouverte !');
+    }
   }
 }
 
@@ -109,7 +161,7 @@ function activateSpecialPower() {
   let isAlex = activePlayer.id === 'alex';
   showNotice(isAlex ? 'PAR LA FORCE DE TONI… EWWW 🤌 !' : 'MAIS QUEL ENFOIRÉ !');
   spawnImpactParticles(activePlayer.positionX + activePlayer.width / 2, activePlayer.positionY + 30, isAlex ? '#ffd36a' : '#d99aff');
-  playSound(isAlex ? 720 : 330, 0.4);
+  actorEvent('hero.special', activePlayer, {}, [isAlex ? 720 : 330, 0.4]);
   for (let enemyActor of enemies) {
     if (enemyActor.health <= 0) continue;
     if (currentLevelIndex !== 4 && Math.abs(enemyActor.positionX - activePlayer.positionX) > 480) continue;

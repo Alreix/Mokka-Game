@@ -1,1 +1,0 @@
-Déposer 1.png à 5.png, décors 960 × 540 ou même ratio.

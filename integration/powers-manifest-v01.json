@@ -1,0 +1,292 @@
+{
+  "version": "v01",
+  "compatibleWith": "Mokka-Game-Assets-Complets-v02.zip",
+  "referenceCommit": "957e05640bc2a7724025a57a02d153858e874941",
+  "canvas": [
+    960,
+    540
+  ],
+  "frameOrder": "horizontal left to right",
+  "runtimeNotes": [
+    "Aucun événement de gameplay ajouté.",
+    "Les événements du moteur sont autoritaires. Une charge peut être écourtée ou sautée si l’impact arrive avant la fin.",
+    "Les chemins sont relatifs à la racine du jeu; aucun fetch nécessaire avec le JS classique.",
+    "Texture chargée par héros actif; conserver imageSmoothingEnabled=false."
+  ],
+  "heroes": {
+    "alex": {
+      "title": "Force de Toni",
+      "phrase": "PAR LA FORCE DE TONI… EWWW 🤌 !",
+      "effect": "étourdissement existant ; aucun changement de règles",
+      "characterAnimation": {
+        "path": "assets/sprites/alex/special.png",
+        "frames": 6,
+        "fps": 8,
+        "frameWidth": 237,
+        "frameHeight": 316,
+        "source": "production",
+        "anchorNormalized": [
+          0.5,
+          0.95
+        ]
+      },
+      "bossCharacterAnimation": {
+        "path": "assets/sprites/alex/back-special.png",
+        "frames": 6,
+        "fps": 8,
+        "frameWidth": 190,
+        "frameHeight": 253,
+        "source": "production"
+      },
+      "phases": {
+        "charge": {
+          "path": "assets/effects/powers/alex/charge.png",
+          "frames": 4,
+          "fps": 12,
+          "frameWidth": 400,
+          "frameHeight": 358,
+          "loop": false,
+          "anchor": "hero-feet",
+          "anchorNormalized": [
+            0.5,
+            0.91
+          ],
+          "recommendedHeightRelativeToHero": 1.42,
+          "trigger": "activation validée",
+          "source": "alex-charge-source.png",
+          "sourceCells": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "bytes": 659744,
+          "decodedRGBABytes": 2291200
+        },
+        "aura": {
+          "path": "assets/effects/powers/alex/aura.png",
+          "frames": 8,
+          "fps": 12,
+          "frameWidth": 400,
+          "frameHeight": 358,
+          "loop": true,
+          "anchor": "hero-feet",
+          "anchorNormalized": [
+            0.5,
+            0.9
+          ],
+          "recommendedHeightRelativeToHero": 1.42,
+          "trigger": "charge visuelle active uniquement",
+          "source": "alex-charge-source.png",
+          "sourceCells": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "bytes": 1572568,
+          "decodedRGBABytes": 4582400
+        },
+        "release": {
+          "path": "assets/effects/powers/alex/release.png",
+          "frames": 4,
+          "fps": 10,
+          "frameWidth": 400,
+          "frameHeight": 358,
+          "loop": false,
+          "anchor": "hero-hand",
+          "anchorNormalized": [
+            0.5,
+            0.9
+          ],
+          "recommendedHeightRelativeToHero": 1.28,
+          "trigger": "libération effective",
+          "source": "alex-release-source.png",
+          "sourceCells": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "bytes": 553586,
+          "decodedRGBABytes": 2291200
+        },
+        "shockwave": {
+          "path": "assets/effects/powers/alex/shockwave.png",
+          "frames": 4,
+          "fps": 12,
+          "frameWidth": 374,
+          "frameHeight": 335,
+          "loop": false,
+          "anchor": "target-center",
+          "anchorNormalized": [
+            0.5,
+            0.5
+          ],
+          "recommendedHeightRelativeToHero": 1.05,
+          "trigger": "impact effectif",
+          "source": "alex-release-source.png",
+          "sourceCells": [
+            5,
+            6,
+            7,
+            8
+          ],
+          "bytes": 521031,
+          "decodedRGBABytes": 2004640
+        },
+        "impact": {
+          "path": "assets/effects/powers/alex/impact.png",
+          "frames": 3,
+          "fps": 12,
+          "frameWidth": 355,
+          "frameHeight": 318,
+          "loop": false,
+          "anchor": "target-center",
+          "anchorNormalized": [
+            0.5,
+            0.5
+          ],
+          "recommendedHeightRelativeToHero": 1.0,
+          "trigger": "impact effectif",
+          "source": "alex-release-source.png",
+          "sourceCells": [
+            9,
+            10,
+            11
+          ],
+          "bytes": 351459,
+          "decodedRGBABytes": 1354680
+        },
+        "stun": {
+          "path": "assets/effects/powers/alex/stun.png",
+          "frames": 1,
+          "fps": 1,
+          "frameWidth": 142,
+          "frameHeight": 127,
+          "loop": false,
+          "anchor": "target-head",
+          "anchorNormalized": [
+            0.5,
+            0.5
+          ],
+          "recommendedHeightRelativeToHero": 0.4,
+          "trigger": "statut étourdi existant, maintenir tant que vrai",
+          "source": "alex-release-source.png",
+          "sourceCells": [
+            12
+          ],
+          "bytes": 24412,
+          "decodedRGBABytes": 72136
+        }
+      },
+      "audioPolicy": "Effet sonore v03 sans voix ; aucun audio dans ce ZIP."
+    },
+    "coline": {
+      "title": "Perturbation",
+      "phrase": "MAIS QUEL ENFOIRÉ !",
+      "effect": "perturbation électronique et bris de bouclier existants ; aucun changement de règles",
+      "characterAnimation": {
+        "path": "assets/sprites/coline/special.png",
+        "frames": 6,
+        "fps": 8,
+        "frameWidth": 190,
+        "frameHeight": 253,
+        "source": "production",
+        "anchorNormalized": [
+          0.5,
+          0.95
+        ]
+      },
+      "bossCharacterAnimation": {
+        "path": "assets/sprites/coline/back-special.png",
+        "frames": 6,
+        "fps": 8,
+        "frameWidth": 190,
+        "frameHeight": 253,
+        "source": "production"
+      },
+      "phases": {
+        "charge": {
+          "path": "assets/effects/powers/coline/charge.png",
+          "frames": 4,
+          "fps": 12,
+          "frameWidth": 400,
+          "frameHeight": 358,
+          "loop": false,
+          "anchor": "hero-feet",
+          "anchorNormalized": [
+            0.5,
+            0.89
+          ],
+          "recommendedHeightRelativeToHero": 1.35,
+          "trigger": "activation validée",
+          "source": "coline-source.png",
+          "sourceCells": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "bytes": 586789,
+          "decodedRGBABytes": 2291200
+        },
+        "aura": {
+          "path": "assets/effects/powers/coline/aura.png",
+          "frames": 4,
+          "fps": 12,
+          "frameWidth": 400,
+          "frameHeight": 358,
+          "loop": true,
+          "anchor": "hero-feet",
+          "anchorNormalized": [
+            0.5,
+            0.79
+          ],
+          "recommendedHeightRelativeToHero": 1.65,
+          "trigger": "charge visuelle active uniquement",
+          "source": "coline-source.png",
+          "sourceCells": [
+            5,
+            6,
+            7,
+            8
+          ],
+          "bytes": 594084,
+          "decodedRGBABytes": 2291200
+        },
+        "release": {
+          "path": "assets/effects/powers/coline/release.png",
+          "frames": 4,
+          "fps": 10,
+          "frameWidth": 400,
+          "frameHeight": 358,
+          "loop": false,
+          "anchor": "target-center",
+          "anchorNormalized": [
+            0.5,
+            0.5
+          ],
+          "recommendedHeightRelativeToHero": 1.35,
+          "trigger": "impact effectif / disruption",
+          "source": "coline-source.png",
+          "sourceCells": [
+            9,
+            10,
+            11,
+            12
+          ],
+          "bytes": 599479,
+          "decodedRGBABytes": 2291200
+        }
+      },
+      "audioPolicy": "Effet sonore v03 sans voix ; aucun audio dans ce ZIP."
+    }
+  },
+  "imageOptimizationRevision": "v01-2026-12-21",
+  "imageOptimizationManifest": "integration/image-optimization-manifest-v01.json"
+}

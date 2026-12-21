@@ -1,7 +1,44 @@
 'use strict';
 
-// Initialize all entities and platforms for a level.
+// A scene request is invalidated whenever a different overlay replaces it.
+// The loader's generation protects its cache; this generation protects gameplay.
+let sceneRequestId = 0;
+let pendingLevelStart = null;
+function invalidateSceneRequest() { sceneRequestId++; pendingLevelStart = null; }
+function prepareScene(method, ...args) {
+  try {
+    const loader = typeof MOKKA_ASSETS === 'undefined' ? null : MOKKA_ASSETS;
+    return Promise.resolve(loader?.[method]?.(...args) ?? { stale: false, errors: [] })
+      .catch(error => ({ stale: false, errors: [String(error)] }));
+  } catch (error) { return Promise.resolve({ stale: false, errors: [String(error)] }); }
+}
+function requestLevelStart(index) {
+  if (!Number.isInteger(index) || index < 0 || index >= levels.length) return Promise.resolve(false);
+  if (pendingLevelStart?.index === index) return pendingLevelStart.promise;
+  globalThis.MOKKA_AUDIO?.setScene(`loading:${index}`, {carry:['world.portal-enter','world.level-complete']});
+  playMusic(`level${index + 1}`);
+  showMessageScreen('Chargement…', 'Préparation du niveau.', [['Menu', menu]], 'loading');
+  mode = 'transition';
+  heldKeys.clear(); pressedKeys.clear();
+  const token = sceneRequestId;
+  const promise = prepareScene('prepareLevel', index).then(report => {
+    if (token !== sceneRequestId || mode !== 'transition') return false;
+    pendingLevelStart = null;
+    if (report.stale) { showLevelIntro(index); return false; }
+    if (report.errors?.length) console.warn('Some level art is unavailable; using existing fallbacks.', report.errors);
+    startLevel(index);
+    return true;
+  });
+  pendingLevelStart = { index, promise };
+  return promise;
+}
+
+// Initialize all entities and platforms for a level (synchronous simulation only).
 function startLevel(index) {
+  if (!Number.isInteger(index) || index < 0 || index >= levels.length) return;
+  invalidateSceneRequest();
+  clearFeedback();
+  globalThis.MOKKA_AUDIO?.setScene(`level:${index}`, {carry:['world.portal-enter','world.level-complete']});
   currentLevelIndex = index;
   checkpoint = 80;
   levelSnapshot = null;
@@ -61,8 +98,11 @@ function startLevel(index) {
         disabled: false,
       });
   }
-  if (index === 4) battleState.announcedAttack = getNextBossAttack();
+  if (index === 4) {
+    battleState.announcedAttack = getNextBossAttack();
+  }
   mode = index === 4 ? 'battle' : 'play';
+  if (index === 4) emitGameEvent('boss.intro');
   overlay.style.display = 'none';
   heldKeys.clear();
   pressedKeys.clear();
@@ -94,14 +134,17 @@ function beginPlatformDefeat(actorEntity) {
   const deathSheet = spriteSheets.get(`${actorEntity.id}/death`);
   defeatAnimationRemaining = deathSheet?.image?.complete && deathSheet.image.naturalWidth
     ? deathSheet.frameCount / deathSheet.framesPerSecond + 0.15 : 0.55;
+  globalThis.MOKKA_AUDIO?.setScene('defeat', {carry:['hero.death']});
   playMusic('defeat');
 }
 
 function respawnAfterDefeat() {
   if (!levelSnapshot) {
-    startLevel(currentLevelIndex);
+    requestLevelStart(currentLevelIndex);
     return;
   }
+  clearFeedback();
+  globalThis.MOKKA_AUDIO?.setScene(`level:${currentLevelIndex}`);
   activePlayer = { ...levelSnapshot.activePlayer };
   activePlayer.positionX = Math.max(
     0,
@@ -147,13 +190,28 @@ function respawnAfterDefeat() {
   showNotice('Protection temporaire !');
 }
 
+function hazardStageAt(hazard, elapsed) {
+  const cycle = (elapsed + hazard.offset) % hazard.period;
+  if (cycle >= hazard.period - hazard.active) return 'active';
+  if (cycle >= hazard.period - hazard.active - hazard.warning) return 'warning';
+  return 'idle';
+}
+
 function updateLevelMechanics(deltaTime) {
+  const previousElapsed = levelElapsed;
   levelElapsed += deltaTime;
+  for (const hazard of levelHazards[currentLevelIndex] || []) {
+    if (hazard.positionX + hazard.width < cameraOffset || hazard.positionX > cameraOffset + VIEWPORT_WIDTH) continue;
+    const next = hazardStageAt(hazard, levelElapsed);
+    if (next !== 'idle' && next !== hazardStageAt(hazard, previousElapsed)) emitGameEvent('world.hazard-' + next, {id: hazard.type});
+  }
   for (let platform of platforms) {
     if (!platform.glitching) continue;
     let cycle = (levelElapsed + platform.phase) % 4.8;
+    const previouslyDisabled = platform.disabled;
     platform.warning = cycle >= 3.25 && cycle < 4.15;
     platform.disabled = cycle >= 4.15;
+    if (platform.disabled !== previouslyDisabled && platform.positionX + platform.width >= cameraOffset && platform.positionX <= cameraOffset + VIEWPORT_WIDTH) emitGameEvent('world.platform-move');
   }
 }
 
@@ -163,6 +221,7 @@ function isHazardActive(hazard) {
 }
 
 function showBattlePause() {
+  emitGameEvent('ui.pause');
   suspendAudio();
   battleState.pausedResolving = battleState.resolving;
   battleState.pausedPhase = battleState.phase;
@@ -176,13 +235,14 @@ function showBattlePause() {
         battleState.phase = battleState.pausedPhase || 'select';
         battleState.resolving = Boolean(battleState.pausedResolving);
         resumeAudio();
+        emitGameEvent('ui.resume');
         overlay.style.display = 'none';
         heldKeys.clear();
         pressedKeys.clear();
       },
     ],
     ['Menu', menu],
-  ]);
+  ], 'pause');
 }
 
 // Use the sprite manifest for one-shot battle animation lengths.
@@ -245,8 +305,10 @@ function updateBattle(deltaTime) {
     if (battleState.phaseRemaining <= 0) resolveBattleSequenceStep();
     return;
   }
+  const previousAction = battleState.actionIndex;
   if (pressedKeys.has('arrowup') || pressedKeys.has('arrowdown')) battleState.actionIndex = (battleState.actionIndex + 2) % 4;
   if (pressedKeys.has('arrowleft') || pressedKeys.has('arrowright')) battleState.actionIndex = battleState.actionIndex % 2 ? battleState.actionIndex - 1 : battleState.actionIndex + 1;
+  if (battleState.actionIndex !== previousAction) emitGameEvent('ui.move');
   if (pressedKeys.has('enter') || pressedKeys.has(' ')) performBattleAction();
 }
 
@@ -263,6 +325,7 @@ function updateBossBattlePhase(boss) {
   const nextPhase = boss.health <= 12 ? 3 : boss.health <= 24 ? 2 : 1;
   if (nextPhase === bossPhase) return null;
   bossPhase = nextPhase;
+  emitGameEvent('boss.phase-change', { phase: nextPhase });
   bossShieldActive = true;
   battleState.shieldHits = 0;
   boss.stunTime = 0;
@@ -271,14 +334,17 @@ function updateBossBattlePhase(boss) {
 
 function finishBossBattle() {
   showEndingCinematic();
+  for (const actor of [activePlayer, partner]) if (actor?.lives > 0) actorEvent('hero.victory', actor);
 }
 
 function loseBossBattle() {
+  globalThis.MOKKA_AUDIO?.setScene('defeat', {carry:['hero.death']});
+  emitGameEvent('ui.defeat');
   playMusic('defeat');
   showMessageScreen('Équipe K.O.', 'Lord Moka a remporté le combat. Il est temps de retenter votre chance !', [
-    ['Réessayer', () => startLevel(4)],
+    ['Réessayer', () => requestLevelStart(4)],
     ['Menu', menu],
-  ]);
+  ], 'defeat');
 }
 
 function advanceBattleTurn(message) {
@@ -304,6 +370,7 @@ function applyBattleActionImpact() {
   const actorEntity = payload.actor;
   const actorName = actorEntity.id === 'alex' ? 'Alex' : 'Coline';
   if (payload.actionIndex === 0 || payload.actionIndex === 1) {
+    const shieldWasActive = bossShieldActive;
     const colineSpecial = payload.actionIndex === 1 && actorEntity.id === 'coline';
     if (colineSpecial) {
       bossShieldActive = false;
@@ -322,6 +389,9 @@ function applyBattleActionImpact() {
         battleState.shieldHits = 0;
       }
     }
+    if (shieldWasActive) emitGameEvent(bossShieldActive ? 'boss.shield-hit' : 'boss.shield-break', {
+      effect: bossShieldActive ? 'shield-hit' : 'shield-break', battle: true, x: 745, y: 189 });
+    emitGameEvent(boss.health > 0 ? 'boss.hurt' : 'boss.death', {}, boss.health <= 0 ? [260, 0.15] : null);
     payload.skipCounter = payload.actionIndex === 1 && actorEntity.id === 'alex';
     battleState.message = colineSpecial
       ? `Coline lance à MiaouGPT : DANS TA FACE ! Bouclier brisé, ${damage} dégâts à Moka.`
@@ -330,9 +400,11 @@ function applyBattleActionImpact() {
         : `${actorName} attaque : ${damage} dégâts.`;
   } else if (payload.actionIndex === 2) {
     actorEntity.lives = Math.min(actorEntity.maxLives, actorEntity.lives + 1);
+    emitGameEvent('world.health-kit', {id: actorEntity.id, effect: 'heal', battle: true, x: actorEntity.id === 'alex' ? 192.5 : 317.5, y: 263});
     battleState.message = `${actorName} récupère un cœur.`;
   } else {
     actorEntity.guarding = true;
+    actorEvent('hero.guard', actorEntity);
     battleState.message = `${actorName} se protège.`;
   }
   payload.phaseDialogue = updateBossBattlePhase(boss);
@@ -349,6 +421,7 @@ function beginBossCounter() {
   if (payload.skipCounter || boss.stunTime > 0) {
     boss.stunTime = 0;
     payload.actor.guarding = false;
+    emitGameEvent('boss.stunned');
     battleState.message = 'Lord Moka manque son tour.';
     battleState.phase = 'turnPause';
     battleState.phaseRemaining = 0.6;
@@ -358,6 +431,7 @@ function beginBossCounter() {
   payload.counterDuration = battleAnimationDuration(boss, payload.announcement.special ? 'special' : 'attack');
   battleState.phaseRemaining = payload.counterDuration / 2;
   animateBattleActor(boss, payload.announcement.special ? 'special' : 'attack', payload.counterDuration);
+  emitGameEvent('boss.windup', {attack: payload.announcement.name});
   battleState.message = `Lord Moka prépare ${payload.announcement.name} !`;
 }
 
@@ -365,21 +439,25 @@ function resolveBossCounter() {
   const payload = battleState.payload;
   const announcement = payload.announcement;
   battleState.bossTurns++;
+  emitGameEvent('boss.attack', { attack: announcement.name }, [100, 0.2]);
   const results = [];
   for (const target of announcement.targets) {
     if (target.lives <= 0) continue;
     const name = target.id === 'alex' ? 'Alex' : 'Coline';
-    if (target.guarding) results.push(`${name} bloque l’attaque.`);
+    if (target.guarding) {
+      actorEvent('common.hit-blocked', target);
+      results.push(`${name} bloque l’attaque.`);
+    }
     else {
       target.lives = Math.max(0, target.lives - announcement.damage);
       animateBattleActor(target, target.lives <= 0 ? 'death' : 'hurt');
+      actorEvent(target.lives <= 0 ? 'hero.death' : 'hero.hurt', target);
       results.push(`${name} perd ${announcement.damage} cœur${target.lives <= 0 ? ' et tombe K.O.' : ''}.`);
     }
     target.guarding = false;
   }
   activePlayer.guarding = false;
   partner.guarding = false;
-  playSound(100, 0.2);
   battleState.message = `${announcement.name} ! ${results.join(' ')}`;
 }
 
@@ -424,9 +502,11 @@ function performBattleAction() {
   if (!boss || boss.health <= 0 || battleState.resolving || mode !== 'battle') return;
   const actionIndex = battleState.actionIndex;
   if (!battleActionAvailable(actionIndex)) {
+    emitGameEvent('ui.error');
     battleState.message = actionIndex === 1 ? 'Plus de pouvoir spécial.' : 'Objet de soin indisponible.';
     return;
   }
+  emitGameEvent('ui.select');
   const actorEntity = activePlayer;
   if (actionIndex === 1) actorEntity.specialUses--;
   if (actionIndex === 2) actorEntity.items--;
@@ -444,6 +524,8 @@ function performBattleAction() {
     skipCounter: false,
     phaseDialogue: null,
   };
+  if (actionIndex === 0) actorEvent('hero.melee', actorEntity);
+  if (actionIndex === 1) actorEvent('hero.special', actorEntity);
   battleState.message = actorEntity.id === 'coline' && actionIndex === 1
     ? 'Coline prépare DANS TA FACE !'
     : `${actorEntity.id === 'alex' ? 'Alex' : 'Coline'} prépare son action.`;
@@ -510,7 +592,10 @@ function updateHeartPickups(deltaTime) {
 
 // Update menus, controls, actors, enemies, projectiles, and level progress.
 function updateGame(deltaTime) {
-  gameTime += deltaTime;
+  if (mode === 'defeat-animation' || (['play', 'battle'].includes(mode) && !pressedKeys.has('p'))) {
+    gameTime += deltaTime;
+    updateFeedback(deltaTime);
+  }
   if (mode === 'defeat-animation') {
     activePlayer.animationTime += deltaTime;
     defeatAnimationRemaining -= deltaTime;
@@ -522,8 +607,8 @@ function updateGame(deltaTime) {
     return;
   }
   if (mode !== 'play') return;
-  updateLevelMechanics(deltaTime);
   if (pressedKeys.has('p')) {
+    emitGameEvent('ui.pause');
     suspendAudio();
     showMessageScreen('Pause', 'La conquête du monde peut attendre.', [
       [
@@ -531,14 +616,17 @@ function updateGame(deltaTime) {
         () => {
           mode = 'play';
           resumeAudio();
+          emitGameEvent('ui.resume');
+          pressedKeys.clear();
           overlay.style.display = 'none';
           heldKeys.clear();
         },
       ],
       ['Menu', menu],
-    ]);
+    ], 'pause');
     return;
   }
+  updateLevelMechanics(deltaTime);
   if (activePlayer.isGrounded) activePlayer.jumpsRemaining = 2;
   for (let actorEntity of [activePlayer, partner].filter(Boolean)) {
     actorEntity.cooldown = Math.max(0, actorEntity.cooldown - deltaTime);
@@ -569,7 +657,7 @@ function updateGame(deltaTime) {
     activePlayer.isGrounded = false;
     activePlayer.state = 'jump';
     activePlayer.animationTime = 0;
-    playSound(isDoubleJump ? 520 : 320, 0.08);
+    actorEvent(isDoubleJump ? 'hero.double-jump' : 'hero.jump', activePlayer, {}, [isDoubleJump ? 520 : 320, 0.08]);
     if (isDoubleJump) spawnImpactParticles(activePlayer.positionX + activePlayer.width / 2, activePlayer.positionY + activePlayer.height, '#8de6ff');
   }
   if (!activePlayer.attack)
@@ -585,19 +673,23 @@ function updateGame(deltaTime) {
     activePlayer.state = 'melee';
     activePlayer.animationTime = 0;
     activePlayer.meleeHitIds = [];
+    actorEvent('hero.melee', activePlayer);
   }
   if (pressedKeys.has('e')) activateSpecialPower();
+  const wasGrounded = activePlayer.isGrounded;
   applyPhysics(activePlayer, deltaTime);
+  if (!wasGrounded && activePlayer.isGrounded) actorEvent('hero.land', activePlayer, { effect: 'landing', y: activePlayer.positionY + activePlayer.height });
   if (activePlayer.isGrounded) activePlayer.jumpsRemaining = 2;
   for (let hazard of levelHazards[currentLevelIndex]) {
     if (!isHazardActive(hazard)) continue;
     if (hazard.type === 'electric-floor' && (!activePlayer.isGrounded || activePlayer.positionY + activePlayer.height < FLOOR_Y - 1)) continue;
     if (hazard.type === 'wifi-pulse' && activePlayer.isCrouching) continue;
-    if (rectanglesOverlap(activePlayer, hazard)) damagePlayer(activePlayer);
+    if (rectanglesOverlap(activePlayer, hazard)) damagePlayer(activePlayer, 0.5, 'electric');
     if (mode !== 'play') return;
   }
   if (currentLevelIndex !== 4 && activePlayer.positionX > 1750 && checkpoint === 80) {
   checkpoint = 1750;
+  emitGameEvent('world.checkpoint');
   createLevelSnapshot();
   showNotice('Checkpoint !');
 
@@ -615,6 +707,7 @@ function updateGame(deltaTime) {
     if (projectile.hostile) {
       for (let actorEntity of [activePlayer, partner].filter(Boolean))
         if (actorEntity.lives > 0 && rectanglesOverlap(projectile, actorEntity)) {
+          emitGameEvent('common.projectile-impact', {effect: 'impact', x: projectile.positionX+projectile.width/2, y: projectile.positionY+projectile.height/2});
           let projectileDamage = Number.isFinite(projectile.damage) && projectile.damage > 0 ? projectile.damage : 0.5;
           damagePlayer(actorEntity, projectileDamage);
           if (mode !== 'play') return;
@@ -624,6 +717,7 @@ function updateGame(deltaTime) {
     } else
       for (let enemyActor of enemies)
         if (enemyActor.health > 0 && rectanglesOverlap(projectile, enemyActor)) {
+          emitGameEvent('common.projectile-impact', {x: projectile.positionX+projectile.width/2, y: projectile.positionY+projectile.height/2});
           damageEnemy(enemyActor, projectile.damage);
           projectile.life = 0;
           break;
@@ -641,7 +735,7 @@ function updateGame(deltaTime) {
         actorEntity.lives = Math.min(actorEntity.maxLives, actorEntity.lives + pickup.healing);
         pickup.collected = true;
         showNotice('Un cœur récupéré !');
-        playSound(660, 0.12);
+        actorEvent('world.health-kit', actorEntity, {effect: 'heal'}, [660, 0.12]);
         break;
       }
     }
@@ -660,7 +754,11 @@ function updateGame(deltaTime) {
     if (enemies.some((enemyActor) => enemyActor.health > 0)) {
       showNotice('Il reste des ennemis à neutraliser !');
       activePlayer.positionX = worldWidth - 120;
-    } else showLevelIntro(currentLevelIndex + 1);
+    } else {
+      emitGameEvent('world.portal-enter');
+      emitGameEvent('world.level-complete');
+      showLevelIntro(currentLevelIndex + 1);
+    }
   }
 }
 

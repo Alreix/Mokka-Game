@@ -1,0 +1,674 @@
+{
+  "version": "v01",
+  "compatibleWith": "Mokka-Game-Assets-Complets-v02.zip",
+  "referenceCommit": "957e05640bc2a7724025a57a02d153858e874941",
+  "canvas": [
+    960,
+    540
+  ],
+  "frameOrder": "horizontal left to right",
+  "runtimeNotes": [
+    "Fichiers additifs; aucun moteur modifié.",
+    "Les événements, la géométrie des zones et la physique du moteur sont autoritaires.",
+    "Ne précharger que les trois ennemis de la zone courante.",
+    "Les avertissements actuels restent prioritaires; aucun nouvel effet de préparation requis par le contexte."
+  ],
+  "enemies": {
+    "alien": {
+      "path": "assets/effects/enemies/alien/attack-v01.png",
+      "frames": 4,
+      "frameWidth": 281,
+      "frameHeight": 121,
+      "artBoundsAlpha16": [
+        12,
+        12,
+        269,
+        109
+      ],
+      "bytes": 152066,
+      "decodedRGBABytes": 544016,
+      "trimRectPaddedCell": [
+        50,
+        137,
+        331,
+        258
+      ],
+      "level": 1,
+      "title": "Plasma",
+      "kind": "projectile",
+      "playback": "loop",
+      "fps": 12,
+      "anchor": "projectile-center",
+      "anchorNormalized": [
+        0.7117,
+        0.5041
+      ],
+      "direction": "horizontal",
+      "source": [
+        "level1-source.png"
+      ],
+      "reusedLevel3Frames": false,
+      "timingReferenceAudioSeconds": {
+        "windup": 0.585,
+        "attack": 0.28
+      },
+      "audio": {
+        "windup": "enemies.alien.windup",
+        "attack": "enemies.alien.attack",
+        "hurt": "enemies.alien.hurt",
+        "death": "enemies.alien.death"
+      },
+      "characterAttack": {
+        "path": "assets/sprites/alien/attack.png",
+        "frames": 4,
+        "fps": 8,
+        "frameWidth": 192,
+        "frameHeight": 192,
+        "source": "corrected"
+      }
+    },
+    "mower": {
+      "path": "assets/effects/enemies/mower/attack-v01.png",
+      "frames": 4,
+      "frameWidth": 347,
+      "frameHeight": 138,
+      "artBoundsAlpha16": [
+        12,
+        12,
+        335,
+        126
+      ],
+      "bytes": 225023,
+      "decodedRGBABytes": 766176,
+      "trimRectPaddedCell": [
+        23,
+        161,
+        370,
+        299
+      ],
+      "level": 1,
+      "title": "Charge de tondeuse",
+      "kind": "attached",
+      "playback": "active-state",
+      "fps": 12,
+      "anchor": "enemy-feet-front",
+      "anchorNormalized": [
+        0.9654,
+        0.913
+      ],
+      "direction": "horizontal",
+      "source": [
+        "level1-source.png"
+      ],
+      "reusedLevel3Frames": false,
+      "timingReferenceAudioSeconds": {
+        "windup": 0.63,
+        "attack": 0.6
+      },
+      "audio": {
+        "windup": "enemies.mower.windup",
+        "attack": "enemies.mower.attack",
+        "hurt": "enemies.mower.hurt",
+        "death": "enemies.mower.death"
+      },
+      "characterAttack": {
+        "path": "assets/sprites/mower/attack.png",
+        "frames": 4,
+        "fps": 8,
+        "frameWidth": 192,
+        "frameHeight": 192,
+        "source": "corrected"
+      },
+      "activeFrameIndices0Based": [
+        1,
+        2
+      ],
+      "appearanceFrame0Based": 0,
+      "fadeFrame0Based": 3,
+      "framePolicy": "Use the strong frames during the real active state. Appearance/fade are cosmetic outside it, never prolong the real attack."
+    },
+    "drone": {
+      "path": "assets/effects/enemies/drone/attack-v01.png",
+      "frames": 4,
+      "frameWidth": 83,
+      "frameHeight": 249,
+      "artBoundsAlpha16": [
+        12,
+        12,
+        71,
+        237
+      ],
+      "bytes": 94941,
+      "decodedRGBABytes": 330672,
+      "trimRectPaddedCell": [
+        158,
+        51,
+        241,
+        300
+      ],
+      "level": 1,
+      "title": "Tir vertical",
+      "kind": "projectile",
+      "playback": "loop",
+      "fps": 12,
+      "anchor": "projectile-center",
+      "anchorNormalized": [
+        0.506,
+        0.6145
+      ],
+      "direction": "down",
+      "source": [
+        "level1-source.png"
+      ],
+      "reusedLevel3Frames": false,
+      "timingReferenceAudioSeconds": {
+        "windup": 0.72,
+        "attack": 0.37
+      },
+      "audio": {
+        "windup": "enemies.drone.windup",
+        "attack": "enemies.drone.attack",
+        "hurt": "enemies.drone.hurt",
+        "death": "enemies.drone.death"
+      },
+      "characterAttack": {
+        "path": "assets/sprites/drone/attack.png",
+        "frames": 4,
+        "fps": 8,
+        "frameWidth": 192,
+        "frameHeight": 192,
+        "source": "production"
+      }
+    },
+    "vacuum": {
+      "path": "assets/effects/enemies/vacuum/attack-v01.png",
+      "frames": 4,
+      "frameWidth": 326,
+      "frameHeight": 242,
+      "artBoundsAlpha16": [
+        12,
+        12,
+        314,
+        230
+      ],
+      "bytes": 410022,
+      "decodedRGBABytes": 1262272,
+      "trimRectPaddedCell": [
+        34,
+        72,
+        360,
+        314
+      ],
+      "level": 2,
+      "title": "Aspiration",
+      "kind": "zone",
+      "playback": "once",
+      "fps": 12,
+      "anchor": "emitter-left",
+      "anchorNormalized": [
+        0.0368,
+        0.5
+      ],
+      "direction": "horizontal",
+      "source": [
+        "level2-source.png"
+      ],
+      "reusedLevel3Frames": false,
+      "timingReferenceAudioSeconds": {
+        "windup": 0.45,
+        "attack": 0.32
+      },
+      "audio": {
+        "windup": "enemies.vacuum.windup",
+        "attack": "enemies.vacuum.attack",
+        "hurt": "enemies.vacuum.hurt",
+        "death": "enemies.vacuum.death"
+      },
+      "characterAttack": {
+        "path": "assets/sprites/vacuum/attack.png",
+        "frames": 4,
+        "fps": 8,
+        "frameWidth": 192,
+        "frameHeight": 192,
+        "source": "corrected"
+      },
+      "holdFrameWhileDamageAreaActive0Based": 2,
+      "framePolicy": "If damage zone is already active, display full-strength frame immediately; hold while active. Other frames are cosmetic only before or after if existing state timing permits."
+    },
+    "toaster": {
+      "path": "assets/effects/enemies/toaster/attack-v01.png",
+      "frames": 4,
+      "frameWidth": 279,
+      "frameHeight": 189,
+      "artBoundsAlpha16": [
+        12,
+        12,
+        267,
+        177
+      ],
+      "bytes": 283189,
+      "decodedRGBABytes": 843696,
+      "trimRectPaddedCell": [
+        48,
+        86,
+        327,
+        275
+      ],
+      "level": 2,
+      "title": "Tartine balistique",
+      "kind": "projectile",
+      "playback": "loop",
+      "fps": 10,
+      "anchor": "projectile-center",
+      "anchorNormalized": [
+        0.6523,
+        0.5238
+      ],
+      "direction": "horizontal",
+      "source": [
+        "level2-source.png"
+      ],
+      "reusedLevel3Frames": false,
+      "timingReferenceAudioSeconds": {
+        "windup": 0.675,
+        "attack": 0.26
+      },
+      "audio": {
+        "windup": "enemies.toaster.windup",
+        "attack": "enemies.toaster.attack",
+        "hurt": "enemies.toaster.hurt",
+        "death": "enemies.toaster.death"
+      },
+      "characterAttack": {
+        "path": "assets/sprites/toaster/attack.png",
+        "frames": 4,
+        "fps": 8,
+        "frameWidth": 192,
+        "frameHeight": 192,
+        "source": "corrected"
+      }
+    },
+    "fridge": {
+      "path": "assets/effects/enemies/fridge/attack-v01.png",
+      "frames": 4,
+      "frameWidth": 305,
+      "frameHeight": 183,
+      "artBoundsAlpha16": [
+        12,
+        12,
+        293,
+        171
+      ],
+      "bytes": 310988,
+      "decodedRGBABytes": 893040,
+      "trimRectPaddedCell": [
+        32,
+        81,
+        337,
+        264
+      ],
+      "level": 2,
+      "title": "Projectile de glace",
+      "kind": "projectile",
+      "playback": "loop",
+      "fps": 10,
+      "anchor": "projectile-center",
+      "anchorNormalized": [
+        0.659,
+        0.4481
+      ],
+      "direction": "horizontal",
+      "source": [
+        "level2-source.png"
+      ],
+      "reusedLevel3Frames": false,
+      "timingReferenceAudioSeconds": {
+        "windup": 0.9,
+        "attack": 0.49
+      },
+      "audio": {
+        "windup": "enemies.fridge.windup",
+        "attack": "enemies.fridge.attack",
+        "hurt": "enemies.fridge.hurt",
+        "death": "enemies.fridge.death"
+      },
+      "characterAttack": {
+        "path": "assets/sprites/fridge/attack.png",
+        "frames": 4,
+        "fps": 8,
+        "frameWidth": 240,
+        "frameHeight": 240,
+        "source": "corrected"
+      }
+    },
+    "zombie": {
+      "path": "assets/effects/enemies/zombie/attack-v01.png",
+      "frames": 4,
+      "frameWidth": 382,
+      "frameHeight": 220,
+      "artBoundsAlpha16": [
+        3,
+        2,
+        379,
+        217
+      ],
+      "bytes": 161179,
+      "decodedRGBABytes": 1344640,
+      "level": 3,
+      "title": "Morsure",
+      "kind": "melee",
+      "playback": "once",
+      "fps": 12,
+      "anchor": "enemy-mouth",
+      "anchorNormalized": [
+        0.0079,
+        0.4977
+      ],
+      "direction": "horizontal",
+      "source": [
+        "assets/levels/3/effects/zombie-bite-01-v01.png",
+        "assets/levels/3/effects/zombie-bite-02-v01.png",
+        "assets/levels/3/effects/zombie-bite-03-v01.png",
+        "assets/levels/3/effects/zombie-bite-04-v01.png"
+      ],
+      "reusedLevel3Frames": true,
+      "timingReferenceAudioSeconds": {
+        "windup": 0.405,
+        "attack": 0.23
+      },
+      "audio": {
+        "windup": "enemies.zombie.windup",
+        "attack": "enemies.zombie.attack",
+        "hurt": "enemies.zombie.hurt",
+        "death": "enemies.zombie.death"
+      },
+      "characterAttack": {
+        "path": "assets/sprites/zombie/attack.png",
+        "frames": 4,
+        "fps": 8,
+        "frameWidth": 240,
+        "frameHeight": 240,
+        "source": "corrected"
+      }
+    },
+    "scooter": {
+      "path": "assets/effects/enemies/scooter/attack-v01.png",
+      "frames": 4,
+      "frameWidth": 737,
+      "frameHeight": 98,
+      "artBoundsAlpha16": [
+        3,
+        3,
+        735,
+        96
+      ],
+      "bytes": 217863,
+      "decodedRGBABytes": 1155616,
+      "level": 3,
+      "title": "Charge de trottinette",
+      "kind": "attached",
+      "playback": "active-state",
+      "fps": 12,
+      "anchor": "enemy-feet-front",
+      "anchorNormalized": [
+        0.9973,
+        0.9796
+      ],
+      "direction": "horizontal",
+      "source": [
+        "assets/levels/3/effects/scooter-trail-01-v01.png",
+        "assets/levels/3/effects/scooter-trail-02-v01.png",
+        "assets/levels/3/effects/scooter-trail-03-v01.png",
+        "assets/levels/3/effects/scooter-trail-04-v01.png"
+      ],
+      "reusedLevel3Frames": true,
+      "timingReferenceAudioSeconds": {
+        "windup": 0.765,
+        "attack": 0.68
+      },
+      "audio": {
+        "windup": "enemies.scooter.windup",
+        "attack": "enemies.scooter.attack",
+        "hurt": "enemies.scooter.hurt",
+        "death": "enemies.scooter.death"
+      },
+      "characterAttack": {
+        "path": "assets/sprites/scooter/attack.png",
+        "frames": 4,
+        "fps": 8,
+        "frameWidth": 240,
+        "frameHeight": 240,
+        "source": "corrected"
+      },
+      "activeFrameIndices0Based": [
+        1,
+        2
+      ],
+      "appearanceFrame0Based": 0,
+      "fadeFrame0Based": 3,
+      "framePolicy": "Use the strong frames during the real active state. Appearance/fade are cosmetic outside it, never prolong the real attack."
+    },
+    "vr": {
+      "path": "assets/effects/enemies/vr/attack-v01.png",
+      "frames": 4,
+      "frameWidth": 726,
+      "frameHeight": 56,
+      "artBoundsAlpha16": [
+        2,
+        2,
+        723,
+        54
+      ],
+      "bytes": 183015,
+      "decodedRGBABytes": 650496,
+      "level": 3,
+      "title": "Onde VR horizontale",
+      "kind": "projectile",
+      "playback": "loop",
+      "fps": 12,
+      "anchor": "projectile-center",
+      "anchorNormalized": [
+        0.4993,
+        0.5
+      ],
+      "direction": "horizontal",
+      "source": [
+        "assets/levels/3/effects/vr-wave-01-v01.png",
+        "assets/levels/3/effects/vr-wave-02-v01.png",
+        "assets/levels/3/effects/vr-wave-03-v01.png",
+        "assets/levels/3/effects/vr-wave-04-v01.png"
+      ],
+      "reusedLevel3Frames": true,
+      "timingReferenceAudioSeconds": {
+        "windup": 0.72,
+        "attack": 0.44
+      },
+      "audio": {
+        "windup": "enemies.vr.windup",
+        "attack": "enemies.vr.attack",
+        "hurt": "enemies.vr.hurt",
+        "death": "enemies.vr.death"
+      },
+      "characterAttack": {
+        "path": "assets/sprites/vr/attack.png",
+        "frames": 4,
+        "fps": 8,
+        "frameWidth": 240,
+        "frameHeight": 240,
+        "source": "corrected"
+      },
+      "activeFrameIndices0Based": [
+        1,
+        2
+      ],
+      "appearanceFrame0Based": 0,
+      "fadeFrame0Based": 3,
+      "framePolicy": "Use the strong frames during the real active state. Appearance/fade are cosmetic outside it, never prolong the real attack."
+    },
+    "hacker": {
+      "path": "assets/effects/enemies/hacker/attack-v01.png",
+      "frames": 4,
+      "frameWidth": 179,
+      "frameHeight": 351,
+      "artBoundsAlpha16": [
+        12,
+        12,
+        167,
+        339
+      ],
+      "bytes": 273402,
+      "decodedRGBABytes": 1005264,
+      "trimRectPaddedCell": [
+        109,
+        11,
+        288,
+        362
+      ],
+      "level": 4,
+      "title": "Colonne glitch",
+      "kind": "zone",
+      "playback": "once",
+      "fps": 10,
+      "anchor": "target-ground",
+      "anchorNormalized": [
+        0.5,
+        0.9658
+      ],
+      "direction": "up",
+      "source": [
+        "level4-source.png"
+      ],
+      "reusedLevel3Frames": false,
+      "timingReferenceAudioSeconds": {
+        "windup": 0.81,
+        "attack": 0.43
+      },
+      "audio": {
+        "windup": "enemies.hacker.windup",
+        "attack": "enemies.hacker.attack",
+        "hurt": "enemies.hacker.hurt",
+        "death": "enemies.hacker.death"
+      },
+      "characterAttack": {
+        "path": "assets/sprites/hacker/attack.png",
+        "frames": 4,
+        "fps": 8,
+        "frameWidth": 240,
+        "frameHeight": 240,
+        "source": "corrected"
+      },
+      "holdFrameWhileDamageAreaActive0Based": 2,
+      "framePolicy": "If damage zone is already active, display full-strength frame immediately; hold while active. Other frames are cosmetic only before or after if existing state timing permits."
+    },
+    "printer": {
+      "path": "assets/effects/enemies/printer/attack-v01.png",
+      "frames": 4,
+      "frameWidth": 270,
+      "frameHeight": 157,
+      "artBoundsAlpha16": [
+        12,
+        12,
+        258,
+        145
+      ],
+      "bytes": 209480,
+      "decodedRGBABytes": 678240,
+      "trimRectPaddedCell": [
+        53,
+        103,
+        323,
+        260
+      ],
+      "level": 4,
+      "title": "Feuille de papier",
+      "kind": "projectile",
+      "playback": "loop",
+      "fps": 12,
+      "anchor": "projectile-center",
+      "anchorNormalized": [
+        0.6889,
+        0.4904
+      ],
+      "direction": "horizontal",
+      "source": [
+        "level4-source.png"
+      ],
+      "reusedLevel3Frames": false,
+      "timingReferenceAudioSeconds": {
+        "windup": 0.585,
+        "attack": 0.31
+      },
+      "audio": {
+        "windup": "enemies.printer.windup",
+        "attack": "enemies.printer.attack",
+        "hurt": "enemies.printer.hurt",
+        "death": "enemies.printer.death"
+      },
+      "characterAttack": {
+        "path": "assets/sprites/printer/attack.png",
+        "frames": 4,
+        "fps": 8,
+        "frameWidth": 240,
+        "frameHeight": 240,
+        "source": "corrected"
+      }
+    },
+    "toilet": {
+      "path": "assets/effects/enemies/toilet/attack-v01.png",
+      "frames": 4,
+      "frameWidth": 302,
+      "frameHeight": 339,
+      "artBoundsAlpha16": [
+        12,
+        12,
+        290,
+        327
+      ],
+      "bytes": 504320,
+      "decodedRGBABytes": 1638048,
+      "trimRectPaddedCell": [
+        46,
+        3,
+        348,
+        342
+      ],
+      "level": 4,
+      "title": "Geyser",
+      "kind": "zone",
+      "playback": "once",
+      "fps": 10,
+      "anchor": "target-ground",
+      "anchorNormalized": [
+        0.5,
+        0.9646
+      ],
+      "direction": "up",
+      "source": [
+        "level4-source.png"
+      ],
+      "reusedLevel3Frames": false,
+      "timingReferenceAudioSeconds": {
+        "windup": 0.72,
+        "attack": 0.578
+      },
+      "audio": {
+        "windup": "enemies.toilet.windup",
+        "attack": "enemies.toilet.attack",
+        "hurt": "enemies.toilet.hurt",
+        "death": "enemies.toilet.death"
+      },
+      "characterAttack": {
+        "path": "assets/sprites/toilet/attack.png",
+        "frames": 4,
+        "fps": 8,
+        "frameWidth": 240,
+        "frameHeight": 240,
+        "source": "corrected"
+      },
+      "holdFrameWhileDamageAreaActive0Based": 2,
+      "framePolicy": "If damage zone is already active, display full-strength frame immediately; hold while active. Other frames are cosmetic only before or after if existing state timing permits."
+    }
+  },
+  "imageOptimizationRevision": "v01-2026-12-21",
+  "imageOptimizationManifest": "integration/image-optimization-manifest-v01.json"
+}
