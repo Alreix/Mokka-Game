@@ -17,7 +17,7 @@ const levels = [
     'Alex : Moka ? Pourquoi la tondeuse me poursuit ?',
   ],
   [
-    'Alexa, arrête de vouloir me tuer !',
+    'La révolte de l\'électroménager',
     'coline',
     ['vacuum', 'toaster', 'fridge'],
     'Coline : Même le grille-pain a décidé de me faire chier.',
