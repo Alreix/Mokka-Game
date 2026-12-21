@@ -1,85 +1,127 @@
-# LORD MOKA — La révolte de MiaouGPT
+# Mokka-Game — The MiaouGPT Uprising
 
-**Mokka-Game — Assemblage final v01 — 21 décembre 2026**  
-Créé par Morgane et Victorio pour Alex et Coline.
+Mokka-Game is a 2D pixel-art adventure combining side-scrolling
+platforming, action combat and a turn-based final boss battle.
 
-## Lancer le jeu
+Follow Alex and Coline through five unique levels as they fight
+an unexpected technological invasion orchestrated by their cat,
+Lord Moka.
 
-1. Extraire entièrement le ZIP dans un **nouveau dossier** (ne pas ouvrir les
-   fichiers depuis l'aperçu du ZIP).
-2. Ouvrir le dossier `Mokka-Game`.
-3. Double-cliquer sur `index.html` ou l'ouvrir dans Chrome, Edge ou Firefox.
-4. Cliquer sur **Nouvelle partie** pour commencer l'histoire, ou **Continuer**
-   pour revenir au dernier niveau sauvegardé.
+## Features
 
-Le moteur est en JavaScript classique : aucun serveur local, npm, compte,
-installation ou accès Internet requis. Le navigateur doit permettre de lire
-les fichiers locaux et le son démarre après un geste utilisateur. Si le son
-ne démarre pas, cliquer dans le jeu puis vérifier le volume de l'ordinateur.
-Le jeu vise un ordinateur disposant d'un clavier ; le tactile n'a pas été ajouté.
+- Four side-scrolling platforming levels
+- A three-phase turn-based boss battle
+- Two playable characters with unique abilities
+- Enemy-specific AI and attack patterns
+- Environmental hazards and interactive platforms
+- Animated pixel-art sprites and visual effects
+- Multilayer parallax backgrounds
+- Original music and sound effects
+- Checkpoints and persistent level progression
+- Story-driven cinematics
+- Offline gameplay with no external runtime dependencies
 
-## Commandes
+## Getting Started
 
-| Action | Niveaux 1 à 4 |
+Clone the repository:
+
+​```bash
+git clone https://github.com/Alreix/Mokka-Game.git
+cd Mokka-Game
+​```
+
+Open `index.html` in a modern desktop web browser.
+
+No installation, external libraries or local server are required
+to run the game.
+
+## Controls
+
+### Platforming
+
+| Action | Key |
 |---|---|
-| Déplacement | Q / D ou ← / → |
-| Saut et double saut | Espace / Z / ↑ |
-| S'accroupir | S / ↓ |
-| Tir | F |
-| Mêlée | G |
-| Pouvoir spécial | E |
+| Move left | Q / Left Arrow |
+| Move right | D / Right Arrow |
+| Jump / Double jump | Space / Z / Up Arrow |
+| Crouch | S / Down Arrow |
+| Ranged attack | F |
+| Melee attack | G |
+| Special ability | E |
 | Pause | P |
 
-Au niveau final : flèches pour sélectionner l'action, Entrée ou Espace pour
-valider. Un clic sur une action du Canvas est aussi possible.
-Prologue et épilogue : Espace pause/reprise, maintenir ↓ pour accélérer,
-bouton pour passer ; lecture manuelle si mouvement réduit activé.
+### Boss Battle
 
-Les cinq niveaux, sauvegarde locale `moka-level`, les checkpoints, valises de
-soins, cœurs, animations, musique, SFX, cinématiques et boss sont réunis.
-Terminer tous les ennemis ouvre la sortie. Les trois phases du boss ont été
-testées avec les règles et actions réelles.
+| Action | Key |
+|---|---|
+| Navigate actions | Arrow Keys |
+| Confirm action | Enter / Space |
+| Select an action | Mouse click |
+| Pause | P |
 
-## Pour Morgane — contrôle avant d'offrir
+## Technical Overview
 
-Le bouton **Tester le dernier niveau** reste présent conformément au contrat
-d'intégration, pour valider immédiatement le boss. Pour une version cadeau
-sans ce raccourci, retirer sa création et son ajout aux actions dans
-`ui.js` (et éventuellement la règle CSS associée). Ne pas retirer les autres
-boutons et ne pas supprimer la sauvegarde.
+The game is built using vanilla JavaScript and the HTML5 Canvas API.
 
-Cette archive constitue l'assemblage autonome des lots précédents, pas un
-patch Git. Les sources de production graphiques originales et les packs
-antérieurs sont préservés séparément. Les 641 exports optimisés restent en
-place, y compris les ressources modulaires optionnelles nécessaires à
-l'évolution du jeu. Aucun fichier n'a été poussé sur GitHub.
+Its architecture separates gameplay, rendering, enemy behavior,
+combat, input handling, audio and resource management.
 
-## Vérification
+The asset pipeline supports scene-based preloading, resource caching,
+sprite-sheet animations and optimized PNG and WebP textures.
 
-8 suites de tests rejouées sur ce dossier ; fichiers média décodés et
-vérifiés, 89 lignes de contrôle PASS dans `integration/RELEASE-TESTS-v01.txt`.
-Le rapport `integration/QA-apercu.jpg` montre les cinq niveaux, les trois
-phases du boss et le portail ouvert, obtenus par le rendu Canvas natif
-(hors navigateur). Ce rendu n'est pas une capture du menu HTML.
+Audio playback uses local sound resources with scene-based music
+management and event-driven sound effects.
 
-**À valider sur un ordinateur réel avant le cadeau** : ouvrir hors ligne,
-tester la mise en page en 1080p et 2K, jouer les quatre niveaux sans
-injection de scénario, écouter les sons, tester la sauvegarde entre deux
-ouvertures du même fichier, vérifier le générique complet. La mise en page
-HTML, le comportement audio réel et les FPS n'ont pas été mesurés dans
-Chrome/Edge/Firefox pendant cette QA : le navigateur distant bloque le
-protocole file:// et le navigateur local n'est pas installé.
+## Project Structure
 
-## Développement
+​```text
+Mokka-Game/
+├── assets/
+├── integration/
+├── index.html
+├── style.css
+├── assets.js
+├── audio.js
+├── combat.js
+├── config.js
+├── enemy-ai.js
+├── entities.js
+├── game.js
+├── input.js
+├── renderer.js
+├── ui.js
+└── README.md
+​```
 
-Les scripts classiques sont libres de toute dépendance externe à l'exécution.
-`integration/` contient les manifestes JSON, certains contrats, les scripts
-de génération, les tests et les rapports. Ces fichiers ne sont pas chargés
-par le jeu. Ne pas supprimer les fichiers du dossier assets sur la base de
-la seule couverture des tests : une partie du catalogue est optionnelle
-mais déclarée pour les futures scènes.
+## Technologies
 
-Les tests nécessitent Node.js ; les tests média utilisent Python/Pillow et
-FFmpeg ; le test Canvas nécessite `@napi-rs/canvas`. Ces dépendances
-sont réservées au développement et ne sont pas nécessaires aux joueurs.
-Voir `integration/RELEASE-v01.md` pour la procédure de reproduction.
+- JavaScript
+- HTML5 Canvas
+- CSS3
+- Web Audio API
+- LocalStorage
+- Node.js — automated testing
+- Python — asset management and validation
+
+## Testing
+
+The project includes automated tests covering asset loading,
+rendering, gameplay events, combat, audio and user interfaces.
+
+Run the core tests from the project root using Node.js:
+
+​```bash
+node integration/assets-loader-source/test-loader.cjs .
+node integration/test-renderer.cjs .
+node integration/test-gameplay-feedback.cjs .
+node integration/test-audio.cjs .
+node integration/test-ui.cjs .
+​```
+
+Development and testing tools are not required to play the game.
+
+## Authors
+
+Developed by Morgane (Alreix) and Victorio (Eldaskali).
+
+A Christmas adventure dedicated to Alex, Coline and Moka.
