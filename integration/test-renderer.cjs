@@ -60,6 +60,17 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
   assert(draws.some(d=>d[0].includes('/layers/02-')&&d[1]===635));
   run('cameraOffset=levelHazards[currentLevelIndex][0].positionX-200;levelElapsed=levelHazards[currentLevelIndex][0].period-0.1-levelHazards[currentLevelIndex][0].offset');render();
   assert(draws.some(d=>d[0].includes('/hazards/')||d[0].includes('hacker-glitch-column')));
+  if (i === 0) {
+    for (const hazard of JSON.parse(run('JSON.stringify(levelHazards[0])'))) {
+      for (const phase of [0.1, hazard.period-hazard.active-hazard.warning/2, hazard.period-0.1]) {
+        run(`cameraOffset=${hazard.positionX-200};levelElapsed=${phase-hazard.offset+hazard.period}`);
+        render();
+        const craft = draws.find(d=>d[0].includes('/02-ufo-scout.webp') && d[d.length-4]===hazard.positionX-14);
+        assert(craft,'missing saucer at '+hazard.positionX);
+        assert.equal(craft[craft.length-3]+craft[craft.length-1],hazard.positionY);
+      }
+    }
+  }
   if(i===3){run('platforms[2].warning=true;platforms[2].disabled=true;cameraOffset=500');render()}
   run("activePlayer.state='special';activePlayer.attack=.5;cameraOffset=0");render();assert(has('/effects/powers/'));
   for(const id of [['alien','mower','drone'],['vacuum','toaster','fridge'],['zombie','scooter','vr'],['hacker','printer','toilet']][i]){

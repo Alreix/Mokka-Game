@@ -921,8 +921,13 @@ function drawLevelHazards() {
     let active = cycle >= hazard.period - hazard.active;
     let warning = cycle >= hazard.period - hazard.active - hazard.warning;
     if (hazard.type === 'ufo-beam') {
+      const craftWidth = hazard.width + 28;
+      const craftHeight = Math.round(craftWidth * 139 / 244);
+      if (!mokkaImage('assets/levels/1/props/craft/02-ufo-scout.webp',
+        hazard.positionX - 14, hazard.positionY - craftHeight, craftWidth, craftHeight)) {
       drawRectangle(hazard.positionX - 7, hazard.positionY - 14, hazard.width + 14, 8, '#6d6c93');
       drawRectangle(hazard.positionX + 10, hazard.positionY - 18, hazard.width - 20, 6, '#d5f7ff');
+      }
       if (warning || active) {
         drawRectangle(hazard.positionX + 8, hazard.positionY, hazard.width - 16, hazard.height, active ? 'rgba(143, 239, 255, 0.45)' : 'rgba(143, 239, 255, 0.14)');
         context.strokeStyle = active ? '#d9fbff' : '#89e7f2';
