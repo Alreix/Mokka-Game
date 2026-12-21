@@ -1,0 +1,850 @@
+{
+  "version": "v01",
+  "compatibleWith": "Mokka-Game-Assets-Complets-v02.zip",
+  "referenceCommit": "957e05640bc2a7724025a57a02d153858e874941",
+  "referenceStatus": "local recorded dev geometry; current remote could not be revalidated",
+  "context": "https://docs.google.com/document/d/1t5Lzkgq9YFD2qPDjZOENKXh4ov4E_WclDKdLZrIpboE/edit",
+  "levelIndex": 4,
+  "mode": "battle",
+  "viewport": [
+    960,
+    540
+  ],
+  "cameraOffset": 0,
+  "drawBoxes": [
+    {
+      "id": "alex",
+      "animation": "back",
+      "x": 145,
+      "y": 205,
+      "w": 95,
+      "h": 127,
+      "direction": 1
+    },
+    {
+      "id": "coline",
+      "animation": "back",
+      "x": 270,
+      "y": 205,
+      "w": 95,
+      "h": 127,
+      "direction": 1
+    },
+    {
+      "id": "lord",
+      "animation": "idle",
+      "x": 650,
+      "y": 66,
+      "w": 190,
+      "h": 245,
+      "direction": -1
+    }
+  ],
+  "panels": [
+    {
+      "name": "boss-info",
+      "x": 20,
+      "y": 20,
+      "width": 540,
+      "height": 105
+    },
+    {
+      "name": "announcement",
+      "x": 20,
+      "y": 135,
+      "width": 540,
+      "height": 60
+    },
+    {
+      "name": "actions",
+      "x": 20,
+      "y": 320,
+      "width": 565,
+      "height": 215
+    },
+    {
+      "name": "team",
+      "x": 600,
+      "y": 320,
+      "width": 345,
+      "height": 215
+    }
+  ],
+  "anchors": {
+    "alex": {
+      "center": [
+        192.5,
+        263
+      ],
+      "feet": [
+        192.5,
+        310
+      ]
+    },
+    "coline": {
+      "center": [
+        317.5,
+        263
+      ],
+      "feet": [
+        317.5,
+        310
+      ]
+    },
+    "lord": {
+      "center": [
+        745,
+        189
+      ],
+      "feet": [
+        745,
+        305
+      ],
+      "head": [
+        745,
+        65
+      ],
+      "emitterReferenceRightFacing": [
+        797,
+        167
+      ],
+      "emitterIfFacingLeft": [
+        705,
+        167
+      ]
+    }
+  },
+  "anchorNote": "Visual starting points calibrated from recorded geometry, not exact engine variables; choose emitter according to actual sprite orientation. UI always drawn after VFX.",
+  "bossPhases": [
+    {
+      "phase": 1,
+      "hpRange": "25–36",
+      "basic": "Coup de patte royal",
+      "special": "Laser du pointeur rouge"
+    },
+    {
+      "phase": 2,
+      "hpRange": "13–24",
+      "basic": "Combo de griffes",
+      "special": "Pluie de notifications"
+    },
+    {
+      "phase": 3,
+      "hpRange": "1–12",
+      "basic": "Paw-pocalypse",
+      "special": "Gamelle orbitale"
+    }
+  ],
+  "effects": {
+    "royal-paw": {
+      "path": "assets/levels/5/effects/animated/royal-paw-v01.png",
+      "frames": 4,
+      "frameWidth": 340,
+      "frameHeight": 285,
+      "fps": 10,
+      "playback": "once",
+      "mode": "target",
+      "anchor": "center",
+      "recommendedFitLogicalPixels": [
+        136,
+        123
+      ],
+      "artBoundsAlpha16": [
+        9,
+        9,
+        331,
+        276
+      ],
+      "source": "phase1-source.png",
+      "sourceCells": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "trimRect": [
+        8,
+        32,
+        379,
+        343
+      ],
+      "bytes": 476178,
+      "decodedRGBABytes": 1550400
+    },
+    "red-pointer-beam": {
+      "path": "assets/levels/5/effects/animated/red-pointer-beam-v01.png",
+      "frames": 4,
+      "frameWidth": 262,
+      "frameHeight": 99,
+      "fps": 12,
+      "playback": "once",
+      "mode": "beam",
+      "anchor": "source-to-target",
+      "recommendedFitLogicalPixels": [
+        0,
+        25
+      ],
+      "artBoundsAlpha16": [
+        10,
+        10,
+        262,
+        89
+      ],
+      "source": "phase1-source.png",
+      "sourceCells": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "trimRect": [
+        19,
+        128,
+        281,
+        227
+      ],
+      "bytes": 111811,
+      "decodedRGBABytes": 415008,
+      "sourceSplit": "beam",
+      "splitSourceCellX": 273,
+      "direction": "source artwork points left; fitted from target to source using rotation and independent emitter"
+    },
+    "red-pointer-emitter": {
+      "path": "assets/levels/5/effects/animated/red-pointer-emitter-v01.png",
+      "frames": 4,
+      "frameWidth": 91,
+      "frameHeight": 120,
+      "fps": 12,
+      "playback": "once",
+      "mode": "source",
+      "anchor": "center",
+      "recommendedFitLogicalPixels": [
+        38,
+        48
+      ],
+      "artBoundsAlpha16": [
+        0,
+        9,
+        82,
+        111
+      ],
+      "source": "phase1-source.png",
+      "sourceCells": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "trimRect": [
+        0,
+        113,
+        100,
+        245
+      ],
+      "bytes": 73325,
+      "decodedRGBABytes": 174720,
+      "sourceSplit": "emitter",
+      "splitSourceCellX": 273
+    },
+    "red-pointer-impact": {
+      "path": "assets/levels/5/effects/animated/red-pointer-impact-v01.png",
+      "frames": 4,
+      "frameWidth": 258,
+      "frameHeight": 249,
+      "fps": 12,
+      "playback": "once",
+      "mode": "target",
+      "anchor": "center",
+      "recommendedFitLogicalPixels": [
+        86,
+        86
+      ],
+      "artBoundsAlpha16": [
+        8,
+        8,
+        250,
+        241
+      ],
+      "source": "phase1-source.png",
+      "sourceCells": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "trimRect": [
+        35,
+        9,
+        362,
+        324
+      ],
+      "bytes": 254376,
+      "decodedRGBABytes": 1027872
+    },
+    "claw-combo": {
+      "path": "assets/levels/5/effects/animated/claw-combo-v01.png",
+      "frames": 4,
+      "frameWidth": 325,
+      "frameHeight": 269,
+      "fps": 12,
+      "playback": "once",
+      "mode": "target",
+      "anchor": "center",
+      "recommendedFitLogicalPixels": [
+        125,
+        115
+      ],
+      "artBoundsAlpha16": [
+        10,
+        10,
+        315,
+        259
+      ],
+      "source": "phase2-source.png",
+      "sourceCells": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "trimRect": [
+        31,
+        60,
+        356,
+        329
+      ],
+      "bytes": 467453,
+      "decodedRGBABytes": 1398800
+    },
+    "notification-rain": {
+      "path": "assets/levels/5/effects/animated/notification-rain-v01.png",
+      "frames": 4,
+      "frameWidth": 248,
+      "frameHeight": 289,
+      "fps": 10,
+      "playback": "once",
+      "mode": "target",
+      "anchor": "feet",
+      "recommendedFitLogicalPixels": [
+        100,
+        116
+      ],
+      "artBoundsAlpha16": [
+        10,
+        10,
+        238,
+        279
+      ],
+      "source": "phase2-source.png",
+      "sourceCells": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "trimRect": [
+        66,
+        42,
+        314,
+        331
+      ],
+      "bytes": 302607,
+      "decodedRGBABytes": 1146752
+    },
+    "phase-2-protocol": {
+      "path": "assets/levels/5/effects/animated/phase-2-protocol-v01.png",
+      "frames": 4,
+      "frameWidth": 314,
+      "frameHeight": 271,
+      "fps": 8,
+      "playback": "once",
+      "mode": "boss",
+      "anchor": "feet",
+      "recommendedFitLogicalPixels": [
+        244,
+        244
+      ],
+      "artBoundsAlpha16": [
+        10,
+        10,
+        304,
+        261
+      ],
+      "source": "phase2-source.png",
+      "sourceCells": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "trimRect": [
+        29,
+        33,
+        343,
+        304
+      ],
+      "bytes": 386364,
+      "decodedRGBABytes": 1361504
+    },
+    "paw-pocalypse": {
+      "path": "assets/levels/5/effects/animated/paw-pocalypse-v01.png",
+      "frames": 4,
+      "frameWidth": 335,
+      "frameHeight": 315,
+      "fps": 9,
+      "playback": "once",
+      "mode": "target",
+      "anchor": "center",
+      "recommendedFitLogicalPixels": [
+        137,
+        126
+      ],
+      "artBoundsAlpha16": [
+        9,
+        9,
+        326,
+        306
+      ],
+      "source": "phase3-source.png",
+      "sourceCells": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "trimRect": [
+        14,
+        22,
+        373,
+        360
+      ],
+      "bytes": 615078,
+      "decodedRGBABytes": 1688400
+    },
+    "orbital-bowl": {
+      "path": "assets/levels/5/effects/animated/orbital-bowl-v01.png",
+      "frames": 4,
+      "frameWidth": 250,
+      "frameHeight": 152,
+      "fps": 12,
+      "playback": "once",
+      "mode": "trajectory",
+      "anchor": "center",
+      "recommendedFitLogicalPixels": [
+        100,
+        80
+      ],
+      "artBoundsAlpha16": [
+        7,
+        7,
+        243,
+        145
+      ],
+      "source": "phase3-source.png",
+      "sourceCells": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "trimRect": [
+        30,
+        51,
+        374,
+        260
+      ],
+      "bytes": 266723,
+      "decodedRGBABytes": 608000
+    },
+    "orbital-bowl-impact": {
+      "path": "assets/levels/5/effects/animated/orbital-bowl-impact-v01.png",
+      "frames": 4,
+      "frameWidth": 307,
+      "frameHeight": 271,
+      "fps": 10,
+      "playback": "once",
+      "mode": "target",
+      "anchor": "center",
+      "recommendedFitLogicalPixels": [
+        123,
+        113
+      ],
+      "artBoundsAlpha16": [
+        9,
+        9,
+        298,
+        262
+      ],
+      "source": "phase3-source.png",
+      "sourceCells": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "trimRect": [
+        17,
+        3,
+        371,
+        315
+      ],
+      "bytes": 472606,
+      "decodedRGBABytes": 1331152
+    },
+    "shield": {
+      "path": "assets/levels/5/effects/animated/shield-v01.png",
+      "frames": 4,
+      "frameWidth": 239,
+      "frameHeight": 321,
+      "fps": 7,
+      "playback": "while-status",
+      "mode": "boss",
+      "anchor": "center",
+      "recommendedFitLogicalPixels": [
+        224,
+        246
+      ],
+      "artBoundsAlpha16": [
+        10,
+        10,
+        229,
+        311
+      ],
+      "source": "shield-source.png",
+      "sourceCells": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "trimRect": [
+        88,
+        15,
+        327,
+        336
+      ],
+      "bytes": 423417,
+      "decodedRGBABytes": 1227504,
+      "fitMode": "stretch-to-shield-rect",
+      "shieldRect": [
+        633,
+        66,
+        224,
+        246
+      ]
+    },
+    "shield-hit": {
+      "path": "assets/levels/5/effects/animated/shield-hit-v01.png",
+      "frames": 4,
+      "frameWidth": 290,
+      "frameHeight": 331,
+      "fps": 12,
+      "playback": "once",
+      "mode": "boss",
+      "anchor": "center",
+      "recommendedFitLogicalPixels": [
+        224,
+        246
+      ],
+      "artBoundsAlpha16": [
+        10,
+        10,
+        280,
+        321
+      ],
+      "source": "shield-source.png",
+      "sourceCells": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "trimRect": [
+        64,
+        9,
+        354,
+        340
+      ],
+      "bytes": 539051,
+      "decodedRGBABytes": 1535840,
+      "fitMode": "stretch-to-shield-rect",
+      "shieldRect": [
+        633,
+        66,
+        224,
+        246
+      ]
+    },
+    "shield-break": {
+      "path": "assets/levels/5/effects/animated/shield-break-v01.png",
+      "frames": 4,
+      "frameWidth": 289,
+      "frameHeight": 320,
+      "fps": 10,
+      "playback": "once",
+      "mode": "boss",
+      "anchor": "center",
+      "recommendedFitLogicalPixels": [
+        235,
+        244
+      ],
+      "artBoundsAlpha16": [
+        10,
+        10,
+        279,
+        310
+      ],
+      "source": "shield-source.png",
+      "sourceCells": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "trimRect": [
+        47,
+        15,
+        336,
+        335
+      ],
+      "bytes": 462704,
+      "decodedRGBABytes": 1479680,
+      "fitMode": "stretch-to-shield-rect",
+      "shieldRect": [
+        633,
+        66,
+        224,
+        246
+      ]
+    },
+    "stun-stars": {
+      "path": "assets/levels/5/effects/animated/stun-stars-v01.png",
+      "frames": 4,
+      "frameWidth": 225,
+      "frameHeight": 132,
+      "fps": 8,
+      "playback": "while-status",
+      "mode": "boss-head",
+      "anchor": "center",
+      "recommendedFitLogicalPixels": [
+        102,
+        44
+      ],
+      "artBoundsAlpha16": [
+        8,
+        8,
+        217,
+        123
+      ],
+      "source": "states-source.png",
+      "sourceCells": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "trimRect": [
+        62,
+        91,
+        340,
+        254
+      ],
+      "bytes": 169934,
+      "decodedRGBABytes": 475200
+    },
+    "phase-3-rage": {
+      "path": "assets/levels/5/effects/animated/phase-3-rage-v01.png",
+      "frames": 4,
+      "frameWidth": 342,
+      "frameHeight": 304,
+      "fps": 8,
+      "playback": "once",
+      "mode": "boss",
+      "anchor": "feet",
+      "recommendedFitLogicalPixels": [
+        246,
+        244
+      ],
+      "artBoundsAlpha16": [
+        10,
+        10,
+        332,
+        294
+      ],
+      "source": "states-source.png",
+      "sourceCells": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "trimRect": [
+        29,
+        18,
+        371,
+        322
+      ],
+      "bytes": 621993,
+      "decodedRGBABytes": 1663488
+    },
+    "defeat-dissolve": {
+      "path": "assets/levels/5/effects/animated/defeat-dissolve-v01.png",
+      "frames": 4,
+      "frameWidth": 301,
+      "frameHeight": 287,
+      "fps": 8,
+      "playback": "once",
+      "mode": "boss",
+      "anchor": "center",
+      "recommendedFitLogicalPixels": [
+        220,
+        210
+      ],
+      "artBoundsAlpha16": [
+        10,
+        10,
+        291,
+        277
+      ],
+      "source": "states-source.png",
+      "sourceCells": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "trimRect": [
+        48,
+        27,
+        349,
+        314
+      ],
+      "bytes": 411409,
+      "decodedRGBABytes": 1382192
+    }
+  },
+  "attacks": {
+    "Coup de patte royal": {
+      "id": "royal-paw",
+      "phase": 1,
+      "visualEffects": [
+        "royal-paw"
+      ],
+      "targetPolicy": "engine-resolved targets only",
+      "mode": "target",
+      "trigger": "game.js resolveBossCounter, announcement snapshot",
+      "soundId": "boss.royal-paw",
+      "soundDurationReference": 0.49
+    },
+    "Laser du pointeur rouge": {
+      "id": "red-pointer-laser",
+      "phase": 1,
+      "visualEffects": [
+        "red-pointer-beam",
+        "red-pointer-emitter",
+        "red-pointer-impact"
+      ],
+      "targetPolicy": "engine-resolved targets only",
+      "mode": "beam-to-target",
+      "trigger": "game.js resolveBossCounter, announcement snapshot",
+      "soundId": "boss.red-pointer-laser",
+      "soundDurationReference": 0.69
+    },
+    "Combo de griffes": {
+      "id": "claw-combo",
+      "phase": 2,
+      "visualEffects": [
+        "claw-combo"
+      ],
+      "targetPolicy": "engine-resolved targets only",
+      "mode": "target",
+      "trigger": "game.js resolveBossCounter, announcement snapshot",
+      "soundId": "boss.claw-combo",
+      "soundDurationReference": 0.5
+    },
+    "Pluie de notifications": {
+      "id": "notification-rain",
+      "phase": 2,
+      "visualEffects": [
+        "notification-rain"
+      ],
+      "targetPolicy": "engine-resolved targets only",
+      "mode": "per-target",
+      "trigger": "game.js resolveBossCounter, announcement snapshot",
+      "soundId": "boss.notification-rain",
+      "soundDurationReference": 0.62
+    },
+    "Paw-pocalypse": {
+      "id": "paw-pocalypse",
+      "phase": 3,
+      "visualEffects": [
+        "paw-pocalypse"
+      ],
+      "targetPolicy": "engine-resolved targets only",
+      "mode": "target",
+      "trigger": "game.js resolveBossCounter, announcement snapshot",
+      "soundId": "boss.paw-pocalypse",
+      "soundDurationReference": 0.86
+    },
+    "Gamelle orbitale": {
+      "id": "orbital-bowl",
+      "phase": 3,
+      "visualEffects": [
+        "orbital-bowl",
+        "orbital-bowl-impact"
+      ],
+      "targetPolicy": "engine-resolved targets only",
+      "mode": "trajectory-to-target",
+      "trigger": "game.js resolveBossCounter, announcement snapshot",
+      "soundId": "boss.orbital-bowl",
+      "soundDurationReference": 0.783
+    }
+  },
+  "statuses": {
+    "shield": {
+      "effect": "shield",
+      "trigger": "bossShieldActive true",
+      "stop": "bossShieldActive false"
+    },
+    "shield-hit": {
+      "effect": "shield-hit",
+      "trigger": "applyBattleActionImpact, confirmed shield absorbs hit",
+      "soundId": "boss.shield-hit"
+    },
+    "shield-break": {
+      "effect": "shield-break",
+      "trigger": "bossShieldActive true -> false",
+      "soundId": "boss.shield-break"
+    },
+    "stun": {
+      "effect": "stun-stars",
+      "trigger": "existing stunned status confirmed",
+      "stop": "existing stunned status ends",
+      "soundId": "boss.stunned"
+    },
+    "phase2": {
+      "effect": "phase-2-protocol",
+      "trigger": "updateBossBattlePhase confirms entry into phase 2",
+      "soundId": "boss.phase-change"
+    },
+    "phase3": {
+      "effect": "phase-3-rage",
+      "trigger": "updateBossBattlePhase confirms entry into phase 3",
+      "soundId": "boss.phase-change"
+    },
+    "defeat": {
+      "effect": "defeat-dissolve",
+      "trigger": "finishBossBattle confirmed boss defeat, not hero defeat",
+      "soundId": "boss.death"
+    }
+  },
+  "runtimeNotes": [
+    "No new combat rules.",
+    "Resolve real attack name and targets from engine announcement snapshot.",
+    "Animation lengths decorative; never block turn or change timing/damage.",
+    "Freeze time on pause and clear effects on retry/level exit.",
+    "Do not play any vocal audio; use audio v03."
+  ],
+  "imageOptimizationRevision": "v01-2026-12-21",
+  "imageOptimizationManifest": "integration/image-optimization-manifest-v01.json"
+}

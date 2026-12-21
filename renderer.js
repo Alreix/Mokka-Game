@@ -1,3 +1,258 @@
+// Mokka renderer v01: graphical adapter, no simulation or asynchronous work in the draw loop.
+const MOKKA_RENDER_BOUNDS = {
+  "assets/levels/1/hazards/beams/02-warning-high.png": [59, 20, 424, 461],
+  "assets/levels/1/hazards/beams/03-active.png": [85, 20, 399, 462],
+  "assets/levels/1/platforms/02-limestone-ledge-medium.png": [0, 0, 409, 227],
+  "assets/levels/1/platforms/03-limestone-ledge-long.png": [0, 0, 500, 235],
+  "assets/levels/1/portal/01-inactive.png": [6, 7, 593, 467],
+  "assets/levels/1/portal/03-active-a.png": [7, 7, 592, 464],
+  "assets/levels/1/portal/04-active-b.png": [7, 7, 590, 464],
+  "assets/levels/2/hazards/hazard-01-floor-inactive-v01.png": [28, 234, 482, 342],
+  "assets/levels/2/hazards/hazard-02-floor-warning-v01.png": [29, 234, 483, 342],
+  "assets/levels/2/hazards/hazard-03-floor-active-v01.png": [29, 174, 483, 342],
+  "assets/levels/2/platforms/platform-07-metal-short-v01.png": [9, 9, 329, 146],
+  "assets/levels/2/platforms/platform-08-metal-long-v01.png": [10, 7, 551, 130],
+  "assets/levels/2/portal/portal-inactive-v01.png": [52, 20, 668, 487],
+  "assets/levels/2/portal/portal-open-01-v01.png": [52, 23, 668, 488],
+  "assets/levels/2/portal/portal-open-02-v01.png": [53, 23, 670, 489],
+  "assets/levels/3/hazards/wifi-active-v01.png": [3, 2, 760, 40],
+  "assets/levels/3/hazards/wifi-warning-v01.png": [5, 8, 758, 34],
+  "assets/levels/3/platforms/platform-08-infected-low-balcony-v01.png": [2, 2, 398, 155],
+  "assets/levels/3/platforms/platform-10-infected-balcony-v01.png": [2, 3, 501, 130],
+  "assets/levels/3/portal/portal-inactive-v01.png": [3, 3, 337, 381],
+  "assets/levels/3/portal/portal-open-01-v01.png": [3, 3, 337, 381],
+  "assets/levels/3/portal/portal-open-02-v01.png": [3, 3, 337, 381],
+  "assets/levels/4/effects/hacker-glitch-column-v01.png": [4, 5, 215, 449],
+  "assets/levels/4/platforms/steel-platform-v01.png": [4, 4, 452, 111],
+  "assets/levels/4/platforms/teal-platform-v01.png": [4, 4, 452, 110],
+  "assets/levels/4/platforms/violet-platform-v01.png": [4, 4, 452, 110],
+  "assets/levels/4/portal/portal-active-v01.png": [4, 5, 411, 334],
+  "assets/levels/4/portal/portal-inactive-v01.png": [4, 4, 411, 334]
+};
+const mokkaGraphics = () => typeof MOKKA_ASSETS === 'undefined' ? null : MOKKA_ASSETS;
+function mokkaReady(image) {
+  return !!(image && image.complete && image.naturalWidth && image.naturalHeight);
+}
+function mokkaBlit(image, x, y, w, h) {
+  if (!mokkaReady(image) || w <= 0 || h <= 0) return false;
+  context.save();
+  context.imageSmoothingEnabled = false;
+  context.drawImage(image, x, y, w, h);
+  context.restore();
+  return true;
+}
+function mokkaImage(path, x, y, w, h, crop = true) {
+  const gfx = mokkaGraphics();
+  if (!gfx) return false;
+  const image = gfx.getImage(path);
+  if (!mokkaReady(image)) return false;
+  const box = crop && MOKKA_RENDER_BOUNDS[path];
+  if (!box || box[2] > image.naturalWidth || box[3] > image.naturalHeight) return mokkaBlit(image,x,y,w,h);
+  context.save();
+  context.imageSmoothingEnabled = false;
+  context.drawImage(image,box[0],box[1],box[2]-box[0],box[3]-box[1],x,y,w,h);
+  context.restore();
+  return true;
+}
+function mokkaPanel(id, x, y, w, h) {
+  const spec = mokkaGraphics()?.getUITexture(id);
+  if (!spec || !mokkaReady(spec.image)) return false;
+  const image = spec.image;
+  const a = Math.min(spec.sliceSourcePixels || 0, Math.floor(image.naturalWidth/2)-1, Math.floor(image.naturalHeight/2)-1);
+  const b = Math.min(spec.sliceDestinationPixels || 0, Math.floor(w/3),Math.floor(h/3));
+  if (a <= 0 || b <= 0) return mokkaBlit(image,x,y,w,h);
+  const sx=[0,a,image.naturalWidth-a,image.naturalWidth], sy=[0,a,image.naturalHeight-a,image.naturalHeight];
+  const dx=[x,x+b,x+w-b,x+w], dy=[y,y+b,y+h-b,y+h];
+  context.save();
+  context.imageSmoothingEnabled=false;
+  for(let i=0;i<3;i++) for(let j=0;j<3;j++)
+    context.drawImage(image,sx[i],sy[j],sx[i+1]-sx[i],sy[j+1]-sy[j],dx[i],dy[j],dx[i+1]-dx[i],dy[j+1]-dy[j]);
+  context.restore();
+  return true;
+}
+function mokkaLayer(layer) {
+  const x = Math.round(cameraOffset * layer.parallaxX);
+  const w = Math.min(VIEWPORT_WIDTH, layer.image.naturalWidth - x);
+  if(w <= 0) return;
+  context.save();
+  context.imageSmoothingEnabled=false;
+  context.drawImage(layer.image,x,0,w,layer.image.naturalHeight,0,layer.worldY,w,layer.image.naturalHeight);
+  context.restore();
+}
+function mokkaVisible(x,w) { return x+w >= cameraOffset-250 && x <= cameraOffset+VIEWPORT_WIDTH+250; }
+function mokkaFrame(spec,time,x,y,w,h,anchor=[0.5,0.5],direction=1,loop) {
+  const f=mokkaGraphics()?.getAnimationFrame(spec,time,loop);
+  if(!f || w<=0 || h<=0) return false;
+  context.save();
+  context.imageSmoothingEnabled=false;
+  context.translate(x,y);
+  if(direction<0) context.scale(-1,1);
+  context.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,-w*anchor[0],-h*anchor[1],w,h);
+  context.restore();
+  return true;
+}
+function mokkaPower(actor,x,y,w,h,phase,time,direction=1) {
+  const spec=mokkaGraphics()?.getPowerEffect(actor.id,phase);
+  if(!spec) return false;
+  const height=h*(spec.recommendedHeightRelativeToHero || 1.3);
+  const width=height*(spec.frameWidth/spec.frameHeight);
+  return mokkaFrame(spec,time,x+w/2,y+h,width,height,spec.anchorNormalized || [0.5,0.9],direction);
+}
+function mokkaEnemyFX(actor) {
+  if(actor.aiState!=='attack' || !actor.attackArea) return;
+  const spec=mokkaGraphics()?.getEnemyEffect(actor.id);
+  if(!spec || (!['zone','melee','attached'].includes(spec.kind) && actor.id!=='vr')) return;
+  // A charge damages on contact with the moving actor, not its entire predicted path.
+  const a=spec.kind==='attached'?actor:actor.attackArea;
+  // Render only inside the actual active rectangle; warning outlines remain above it.
+  context.save();
+  context.beginPath(); context.rect(a.positionX,a.positionY,a.width,a.height); context.clip();
+  const t=actor.animationTime || 0;
+  const strong=spec.activeFrameIndices0Based;
+  const time=strong?.length ? strong[Math.floor(t*spec.fps)%strong.length]/spec.fps : t;
+  const anchor=spec.anchorNormalized || [0.5,0.5];
+  const w=a.width,h=a.height;
+  const x=a.positionX+w*(actor.direction<0?1-anchor[0]:anchor[0]),y=a.positionY+h*anchor[1];
+  mokkaFrame(spec,time,x,y,w,h,anchor,actor.direction,false);
+  context.restore();
+}
+function mokkaProjectile(projectile) {
+  // Current dev carries hostile + unique ATTACK_COLORS, not an owner ID.
+  // Prefer future explicit metadata; only infer from an unambiguous exact match.
+  if(!projectile.hostile) return false;
+  const ids=Object.keys(ATTACK_COLORS).filter(id=>ATTACK_COLORS[id]===projectile.color);
+  const id=projectile.sourceId || (ids.length===1?ids[0]:null);
+  const spec=id&&mokkaGraphics()?.getEnemyEffect(id);
+  if(!spec || spec.kind!=='projectile' || id==='vr') return false;
+  const w=Math.max(projectile.width,projectile.height)*2.1;
+  const h=w*spec.frameHeight/spec.frameWidth;
+  const x=projectile.positionX+projectile.width/2,y=projectile.positionY+projectile.height/2;
+  const angle=Math.atan2(projectile.velocityY,projectile.velocityX);
+  context.save();context.translate(x,y);
+  if(spec.direction==='down') context.rotate(angle-Math.PI/2);
+  else context.rotate(angle);
+  const ok=mokkaFrame(spec,gameTime,0,0,w,h,spec.anchorNormalized||[.5,.5],1,true);
+  context.restore();
+  return ok;
+}
+function mokkaPlatform(platform, level,index) {
+  const short=platform.width<145;
+  const names=[
+    ['02-limestone-ledge-medium.png','03-limestone-ledge-long.png'],
+    ['platform-07-metal-short-v01.png','platform-08-metal-long-v01.png'],
+    ['platform-08-infected-low-balcony-v01.png','platform-10-infected-balcony-v01.png'],
+    ['steel-platform-v01.png','teal-platform-v01.png']
+  ][level];
+  if(!names) return false;
+  const name=level===3 && platform.glitching?'violet-platform-v01.png':names[+!short];
+  const path='assets/levels/'+(level+1)+'/platforms/'+name;
+  const b=MOKKA_RENDER_BOUNDS[path];
+  const h=b?Math.max(14,Math.min(42,Math.round(platform.width*(b[3]-b[1])/(b[2]-b[0])))):20;
+  return mokkaImage(path,platform.positionX,platform.positionY,platform.width,h);
+}
+function mokkaHazard(h,active,warning) {
+  const phase=active?2:warning?1:0;
+  const paths={
+    'ufo-beam':[null,'hazards/beams/02-warning-high.png','hazards/beams/03-active.png'],
+    'electric-floor':['hazards/hazard-01-floor-inactive-v01.png','hazards/hazard-02-floor-warning-v01.png','hazards/hazard-03-floor-active-v01.png'],
+    'wifi-pulse':[null,'hazards/wifi-warning-v01.png','hazards/wifi-active-v01.png'],
+    'glitch-column':[null,'effects/hacker-glitch-column-v01.png','effects/hacker-glitch-column-v01.png']
+  }[h.type];
+  if(!paths?.[phase]) return;
+  context.save();
+  if(warning && !active) context.globalAlpha=0.5;
+  mokkaImage('assets/levels/'+(currentLevelIndex+1)+'/'+paths[phase],h.positionX,h.positionY,h.width,h.height);
+  context.restore();
+  if(warning || active){
+    context.save();
+    context.strokeStyle=active?'#fff5ce':'#ffce87';
+    context.lineWidth=active?2:1;
+    context.strokeRect(h.positionX,h.positionY,h.width,h.height);
+    context.restore();
+  }
+}
+function mokkaPortal() {
+  const open=!enemies.some(e=>e.health>0);
+  const frame=Math.floor(levelElapsed*5)%2;
+  const charging=typeof feedbackEffects!=='undefined' && feedbackEffects.some(e=>e.effect==='portal-charge');
+  const chargeNames=['02-charging.png','portal-charging-v01.png','portal-charging-v01.png',null];
+  if(open && charging && chargeNames[currentLevelIndex] && mokkaImage('assets/levels/'+(currentLevelIndex+1)+'/portal/'+chargeNames[currentLevelIndex],worldWidth-80,350,55,110,false)) return true;
+  const names=[
+    ['01-inactive.png','03-active-a.png','04-active-b.png'],
+    ['portal-inactive-v01.png','portal-open-01-v01.png','portal-open-02-v01.png'],
+    ['portal-inactive-v01.png','portal-open-01-v01.png','portal-open-02-v01.png'],
+    ['portal-inactive-v01.png','portal-active-v01.png','portal-active-v01.png']
+  ][currentLevelIndex];
+  return names && mokkaImage('assets/levels/'+(currentLevelIndex+1)+'/portal/'+names[open?1+frame:0],worldWidth-80,350,55,110);
+}
+// Discrete presentation events are advanced by game.js, not by drawing.
+function mokkaFeedback(inBattle) {
+  if (typeof feedbackEffects === 'undefined') return;
+  for (const event of feedbackEffects) {
+    if (event.battle !== inBattle || event.effect === 'portal-charge') continue;
+    if (!inBattle && !mokkaVisible(event.x-100,200)) continue;
+    const progress = Math.min(1, event.elapsed / event.duration);
+    if (event.effect === 'shield-hit' || event.effect === 'shield-break') {
+      mokkaBossFX(event.effect,event.elapsed,event.x,event.y);
+      continue;
+    }
+    if (event.effect === 'heal') {
+      const icon=mokkaGraphics()?.getReadyImage('assets/ui/common/health-kit-icon.png');
+      context.save();context.globalAlpha=1-progress*.8;
+      mokkaBlit(icon,event.x-12,event.y-34-progress*24,24,24);
+      context.restore();continue;
+    }
+    const names={impact:'energy-impact',electric:'electric-discharge',landing:'landing-dust'};
+    const kind=names[event.effect];
+    if(!kind) continue;
+    const frame=String(Math.min(4,1+Math.floor(progress*4))).padStart(2,'0');
+    const image=mokkaGraphics()?.getReadyImage('assets/effects/impacts/'+kind+'-'+frame+'.png');
+    if(!mokkaReady(image)) continue; // existing procedural particles remain available
+    const w=event.effect==='landing'?96:92, h=w*image.naturalHeight/image.naturalWidth;
+    mokkaBlit(image,event.x-w/2,event.y-(event.effect==='landing'?h:h/2),w,h);
+  }
+}
+function mokkaBossFX(id,time,x,y,loop=false) {
+  const spec=mokkaGraphics()?.getBossEffect(id);
+  if(!spec) return false;
+  const [w,h]=spec.recommendedFitLogicalPixels || [100,100];
+  return mokkaFrame(spec,time,x,y,w,h,[0.5,0.5],1,loop);
+}
+function mokkaBossAttackFX() {
+  const gfx=mokkaGraphics(), p=battleState.payload;
+  if(!gfx || !p?.announcement || !['bossWindup','bossRecovery'].includes(battleState.phase)) return;
+  const attack=gfx.bossManifest.attacks[p.announcement.name];
+  if(!attack) return;
+  const windup=battleState.phase==='bossWindup';
+  const half=(p.counterDuration || 0.5)/2;
+  const t=Math.max(0,half-battleState.phaseRemaining);
+  const progress=Math.min(1,t/Math.max(half,0.01));
+  const [bx,by]=gfx.bossManifest.anchors.lord.emitterIfFacingLeft;
+  for(const target of p.announcement.targets){
+    const anchor=gfx.bossManifest.anchors[target.id];
+    if(!anchor) continue;
+    const [tx,ty]=anchor.center;
+    if(attack.mode==='beam-to-target'){
+      mokkaBossFX('red-pointer-emitter',t,bx,by);
+      if(!windup){
+        const spec=gfx.getBossEffect('red-pointer-beam');
+        const f=gfx.getAnimationFrame(spec,t,false);
+        if(f){
+          context.save(); context.imageSmoothingEnabled=false;
+          // Artwork points left: local x=0 on the target, right edge on the emitter.
+          context.translate(tx,ty);context.rotate(Math.atan2(by-ty,bx-tx));
+          context.drawImage(f.image,f.sx,f.sy,f.sw,f.sh,0,-12.5,Math.hypot(bx-tx,by-ty),25);
+          context.restore();
+        }
+        mokkaBossFX('red-pointer-impact',t,tx,ty);
+      }
+    } else if(attack.mode==='trajectory-to-target'){
+      if(windup) mokkaBossFX('orbital-bowl',t,bx+(tx-bx)*progress,by+(ty-by)*progress-55*Math.sin(Math.PI*progress));
+      else mokkaBossFX('orbital-bowl-impact',t,tx,ty);
+    } else if(!windup) mokkaBossFX(attack.visualEffects[0],t,tx,ty);
+  }
+}
+
 // Draw a filled rectangle with the requested color.
 function drawRectangle(positionX, positionY, width, height, color) {
   context.fillStyle = color;
@@ -12,17 +267,25 @@ function drawText(message, positionX, positionY, size = 18, color = '#fff', maxW
     context.font = `bold ${size}px system-ui`;
   }
   context.fillStyle = color;
-  if (Number.isFinite(maxWidth)) {
-  context.fillText(message, positionX, positionY, maxWidth);
-} else {
-  context.fillText(message, positionX, positionY);
-}
+  if (Number.isFinite(maxWidth)) context.fillText(message, positionX, positionY, maxWidth);
+  else context.fillText(message, positionX, positionY);
 }
 
 // Draw full, half, or empty hearts for a player's current health.
 function drawHearts(actorEntity, positionX, positionY) {
   for (let index = 0; index < actorEntity.maxLives; index++) {
     let heartX = positionX + index * 19;
+    const empty=mokkaGraphics()?.getUITexture('hud/heart-empty')?.image;
+    const full=mokkaGraphics()?.getUITexture('hud/heart-full')?.image;
+    if(mokkaReady(empty)&&mokkaReady(full)){
+      mokkaBlit(empty,heartX,positionY-16,16,16);
+      const fraction=Math.max(0,Math.min(1,actorEntity.lives-index));
+      if(fraction>0){
+        context.save();context.beginPath();context.rect(heartX,positionY-16,16*fraction,16);context.clip();
+        mokkaBlit(full,heartX,positionY-16,16,16);context.restore();
+      }
+      continue;
+    }
     drawText('♡', heartX, positionY, 17, '#fff');
     let fill = Math.max(0, Math.min(1, actorEntity.lives - index));
     if (fill > 0) {
@@ -40,6 +303,8 @@ function drawHearts(actorEntity, positionX, positionY) {
 function drawActor(actorEntity) {
   if (actorEntity.lives <= 0 && actorEntity.state !== 'death') return;
   if (actorEntity.lives > 0 && actorEntity.invulnerabilityTime > 0 && Math.floor(gameTime * 12) % 2) return;
+  if(actorEntity.state==='special' && actorEntity.attack>0)
+    mokkaPower(actorEntity,actorEntity.positionX,actorEntity.positionY,actorEntity.width,actorEntity.height,'aura',actorEntity.animationTime,actorEntity.direction);
   let animation = actorEntity.isCrouching ? 'crouch' : actorEntity.state;
   if (drawSpriteFrame(context, actorEntity.id, animation, actorEntity.animationTime, actorEntity.positionX - 10, actorEntity.positionY - 8, actorEntity.width + 20, actorEntity.height + 8, actorEntity.direction)) return;
   let positionX = actorEntity.positionX,
@@ -67,10 +332,52 @@ function drawActor(actorEntity) {
   if (actorEntity.attack > 0) drawRectangle(positionX + (actorEntity.direction > 0 ? 34 : -12), positionY + 32, 20, 7, '#ffe29a');
 }
 
+// Show the locked attack path before it becomes dangerous.
+function drawEnemyWarning(enemyActor) {
+  if (!ENEMY_BEHAVIORS[enemyActor.id]) return;
+  const area = enemyActor.warningArea || enemyActor.attackArea;
+  const color = ATTACK_COLORS[enemyActor.id];
+  context.save();
+  if (area) {
+    context.globalAlpha = enemyActor.aiState === 'windup' ? 0.26 : 0.18;
+    drawRectangle(area.positionX, area.positionY, area.width, area.height, color);
+    context.globalAlpha = 0.7;
+    context.strokeStyle = color;
+    context.lineWidth = 2;
+    context.strokeRect(area.positionX, area.positionY, area.width, area.height);
+    if (enemyActor.aiState === 'windup' && CHARGE_SPEEDS[enemyActor.id]) {
+      context.font = 'bold 20px system-ui';
+      context.fillStyle = color;
+      context.fillText(enemyActor.direction > 0 ? '▶' : '◀', enemyCenterX(enemyActor) - 10, enemyActor.positionY - 12);
+    }
+  } else if (enemyActor.aiState === 'windup') {
+    context.strokeStyle = color;
+    context.lineWidth = 2;
+    context.globalAlpha = 0.75;
+    context.setLineDash([6, 5]);
+    const sourceX = enemyCenterX(enemyActor);
+    const sourceY = enemyCenterY(enemyActor);
+    const angle = Math.atan2(enemyActor.attackTargetY - sourceY, enemyActor.attackTargetX - sourceX);
+    const distance = Math.min(230, Math.hypot(enemyActor.attackTargetX - sourceX, enemyActor.attackTargetY - sourceY));
+    for (const offset of enemyActor.id === 'printer' ? [-12, 0, 12] : [0]) {
+      const direction = angle + offset * Math.PI / 180;
+      context.beginPath();
+      context.moveTo(sourceX, sourceY);
+      context.lineTo(sourceX + Math.cos(direction) * distance, sourceY + Math.sin(direction) * distance);
+      context.stroke();
+    }
+  }
+  context.restore();
+}
+
 // Draw an enemy with a health bar and the boss shield.
 function drawEnemy(enemyActor) {
   if (enemyActor.health <= 0 && enemyActor.deathTime <= 0) return;
-  if (!drawSpriteFrame(context, enemyActor.id, enemyActor.state, enemyActor.animationTime, enemyActor.positionX, enemyActor.positionY, enemyActor.width, enemyActor.height, enemyActor.direction)) {
+  mokkaEnemyFX(enemyActor);
+  drawEnemyWarning(enemyActor);
+  const animationTime = enemyActor.state === 'attack' && ENEMY_BEHAVIORS[enemyActor.id]
+    ? Math.min(enemyActor.animationTime, 3 / 8) : enemyActor.animationTime;
+  if (!drawSpriteFrame(context, enemyActor.id, enemyActor.state, animationTime, enemyActor.positionX, enemyActor.positionY, enemyActor.width, enemyActor.height, enemyActor.direction)) {
     let positionX = enemyActor.positionX,
       positionY = enemyActor.positionY;
     if (enemyActor.id === 'lord') {
@@ -116,6 +423,7 @@ function drawEnemy(enemyActor) {
           Math.min(cameraOffset + VIEWPORT_WIDTH - labelWidth / 2 - 5, enemyActor.positionX + enemyActor.width / 2),
         );
       drawRectangle(labelCenterX - labelWidth / 2 - 4, enemyActor.positionY - 33, labelWidth + 8, 16, '#1b142cdd');
+      mokkaPanel(enemyActor.isElite?'hud/elite-nameplate':'hud/enemy-nameplate',labelCenterX-labelWidth/2-4,enemyActor.positionY-33,labelWidth+8,16);
       drawText(label, labelCenterX, enemyActor.positionY - 20, 11, enemyActor.isElite ? '#ffd36a' : '#fff4db');
       context.restore();
     }
@@ -133,7 +441,9 @@ function drawEnemy(enemyActor) {
 }
 
 function drawBattlePanel(positionX, positionY, width, height, backgroundColor = '#f5f2df') {
-  drawRectangle(positionX, positionY, width, height, backgroundColor);
+  drawRectangle(positionX,positionY,width,height,'#21182e');
+  const id=backgroundColor==='#bceafa'?'battle/turn-alex':backgroundColor==='#efb3d3'?'battle/turn-coline':backgroundColor==='#9a83b4'?'battle/turn-resolving':'common/panel';
+  if(mokkaPanel(id,positionX,positionY,width,height)) return;
   context.strokeStyle = '#28243a';
   context.lineWidth = 4;
   context.strokeRect(positionX + 2, positionY + 2, width - 4, height - 4);
@@ -148,12 +458,16 @@ function drawBattleText(message, positionX, positionY, size = 14, color = '#2824
     size--;
     context.font = `bold ${size}px monospace`;
   }
-  context.fillStyle = color;
-  if (Number.isFinite(maxWidth)) {
-  context.fillText(message, positionX, positionY, maxWidth);
-} else {
-  context.fillText(message, positionX, positionY);
-}
+  context.fillStyle = ({'#28243a':'#fff4e0','#7543a5':'#e6baff','#347a4b':'#9bf3ad','#b97900':'#ffe19a','#55515c':'#d7cde5','#235d76':'#bdeeff','#87355f':'#ffc0e4','#a44881':'#ffe0a0','#77727a':'#b3a8bf','#287b9e':'#bdeeff','#9a4b7a':'#ffc0e4'})[color] || color;
+  // A subtle outline keeps text legible on textured and fallback panels.
+  if(typeof context.strokeText==='function'){
+    context.save();context.strokeStyle='#1b142c';context.lineWidth=2;context.lineJoin='round';
+    if(Number.isFinite(maxWidth)) context.strokeText(message,positionX,positionY,maxWidth);
+    else context.strokeText(message,positionX,positionY);
+    context.restore();
+  }
+  if (Number.isFinite(maxWidth)) context.fillText(message, positionX, positionY, maxWidth);
+  else context.fillText(message, positionX, positionY);
 }
 
 function drawBattleHealthBar(positionX, positionY, width, health, maxHealth, color) {
@@ -197,7 +511,7 @@ function drawBattleHero(actorEntity, positionX, positionY, width, height) {
 }
 
 function drawBattleLord(boss, positionX, positionY, width, height) {
-  let animation = boss.stunTime > 0 ? 'hurt' : boss.state === 'attack' || boss.state === 'hurt' ? boss.state : 'idle';
+  let animation = boss.state === 'death' ? 'death' : boss.state === 'attack' || boss.state === 'special' || boss.state === 'hurt' ? boss.state : boss.stunTime > 0 ? 'hurt' : 'idle';
   if (!drawSpriteFrame(context, 'lord', animation, boss.animationTime, positionX, positionY, width, height, -1)) {
     context.fillStyle = '#211a2d';
     context.beginPath();
@@ -215,14 +529,14 @@ function drawBattleLord(boss, positionX, positionY, width, height) {
     drawRectangle(positionX + width * 0.59, positionY + height * 0.47, width * 0.15, height * 0.05, '#ffdb68');
     drawRectangle(positionX + width * 0.4, positionY + height * 0.12, width * 0.22, height * 0.06, '#ffcc62');
   }
-  if (bossShieldActive) {
+  if (bossShieldActive && boss.health > 0 && !mokkaBossFX('shield',gameTime,745,189,true)) {
     context.strokeStyle = '#9b63d8';
     context.lineWidth = 4;
     context.beginPath();
     context.ellipse(positionX + width / 2, positionY + height / 2, width * 0.52, height * 0.48, 0, 0, Math.PI * 2);
     context.stroke();
   }
-  if (boss.stunTime > 0) drawBattleText('✦  ✦', positionX + width * 0.35, positionY - 5, 22, '#e3a321');
+  if (boss.stunTime > 0 && !mokkaBossFX('stun-stars',gameTime,745,65,true)) drawBattleText('✦  ✦', positionX + width * 0.35, positionY - 5, 22, '#e3a321');
 }
 
 function drawBattleMessage(message, positionX, positionY, maxWidth) {
@@ -244,15 +558,14 @@ function drawBattleMessage(message, positionX, positionY, maxWidth) {
     if (lines.length <= 3) break;
     fontSize--;
   } while (fontSize >= 9);
-  context.fillStyle = '#28243a';
-  lines.forEach((text, index) => {
-    context.fillText(text, positionX, positionY + index * 14, maxWidth);
-  });
+  if(lines.length>3) lines=[...lines.slice(0,2),lines[2]+'…'];
+  lines.forEach((text,index)=>drawBattleText(text,positionX,positionY+index*14,fontSize,'#28243a',maxWidth));
 }
 
 function renderBossBattle() {
   let boss = enemies[0];
   if (!boss || !battleState) return;
+  if(!mokkaBlit(mokkaGraphics()?.getBattleBackground(),0,0,VIEWPORT_WIDTH,VIEWPORT_HEIGHT)){
   let sky = context.createLinearGradient(0, 0, 0, 360);
   sky.addColorStop(0, '#d6e5f1');
   sky.addColorStop(1, '#f3edcf');
@@ -274,27 +587,43 @@ function renderBossBattle() {
   context.beginPath();
   context.ellipse(250, 333, 160, 24, 0, 0, Math.PI * 2);
   context.fill();
+  }
   drawBattleLord(boss, 650, 66, 190, 245);
   let alex = activePlayer.id === 'alex' ? activePlayer : partner;
   let coline = activePlayer.id === 'coline' ? activePlayer : partner;
-  drawBattleHero(alex, 145, 205, 95, 127);
-  drawBattleHero(coline, 270, 205, 95, 127);
+  const payload=battleState.payload;
+  if(payload?.actionIndex===1 && battleState.phase==='playerWindup'){
+    const a=payload.actor, x=a.id==='alex'?145:270;
+    mokkaPower(a,x,205,95,127,'charge',a.animationTime);
+  }
+  if(alex) drawBattleHero(alex, 145, 205, 95, 127);
+  if(coline) drawBattleHero(coline, 270, 205, 95, 127);
+  if(payload?.actionIndex===1 && battleState.phase==='playerRecovery'){
+    const spec=mokkaGraphics()?.getPowerEffect(payload.actor.id,'impact');
+    mokkaFrame(spec,Math.max(0,payload.duration/2-battleState.phaseRemaining),745,189,145,145,spec?.anchorNormalized);
+  }
+  if(battleState.phase==='phaseDialogue' && bossPhase>=2)
+    mokkaBossFX(bossPhase===2?'phase-2-protocol':'phase-3-rage',1.4-battleState.phaseRemaining,745,189);
+  if(battleState.phase==='bossDeath') mokkaBossFX('defeat-dissolve',boss.animationTime,745,189);
+  mokkaBossAttackFX();
+  mokkaFeedback(true);
 
-  drawBattlePanel(20, 20, 330, 105);
+  drawBattlePanel(20, 20, 540, 105);
   drawBattleText('LORD MOKA  Nv. 5', 40, 51, 17);
+  drawBattleText(`PHASE ${bossPhase}`, 405, 51, 15, '#7543a5', 135);
   drawBattleHealthBar(40, 68, 285, boss.health, boss.maxHealth, '#e77b67');
   drawBattleText(`PV ${Math.max(0, boss.health)} / ${boss.maxHealth}`, 40, 101, 14);
-  drawBattleText(
-    bossShieldActive ? 'BOUCLIER ACTIF' : boss.stunTime > 0 ? 'ÉTOURDI !' : 'BOUCLIER DÉSACTIVÉ',
-    185,
-    101,
-    13,
-    bossShieldActive ? '#7543a5' : boss.stunTime > 0 ? '#b97900' : '#347a4b',
-  );
+  drawBattleText(bossShieldActive ? `Bouclier ${battleState.shieldHits}/3` : 'Bouclier brisé', 190, 101, 13, bossShieldActive ? '#7543a5' : '#347a4b', 180);
+  drawBattleText(boss.stunTime > 0 ? 'ÉTOURDI' : 'Pas étourdi', 405, 101, 13, boss.stunTime > 0 ? '#b97900' : '#55515c', 135);
+  drawBattlePanel(20, 135, 540, 60);
+  const announcedAttack = battleState.payload?.announcement || battleState.announcedAttack;
+  const targetNames = announcedAttack?.targets.filter((actorEntity) => actorEntity.lives > 0).map((actorEntity) => actorEntity.id === 'alex' ? 'Alex' : 'Coline').join(' et ') || 'aucune cible';
+  drawBattleText('PROCHAINE ATTAQUE', 40, 157, 13, '#7543a5');
+  drawBattleText(`${announcedAttack?.name || '—'} → ${targetNames}`, 40, 180, 14, '#28243a', 500);
 
   drawBattlePanel(20, 320, 565, 215);
   let turnLabel = battleState.resolving
-    ? battleState.phase === 'bossReaction'
+    ? ['bossWindup','bossRecovery'].includes(battleState.phase)
       ? 'CONTRE-ATTAQUE DE LORD MOKA'
       : 'TOUR EN COURS'
     : `À TOI : ${activePlayer.id === 'alex' ? 'ALEX' : 'COLINE'}`;
@@ -314,7 +643,7 @@ function renderBossBattle() {
 
   let actionLabels = [
     'ATTAQUER',
-    `POUVOIR  x${activePlayer.specialUses}`,
+    `${activePlayer.id === 'coline' ? 'DANS TA FACE' : 'TONI… EWWW'}  x${activePlayer.specialUses}`,
     `OBJET  x${activePlayer.items}`,
     'DEFENDRE',
   ];
@@ -329,25 +658,28 @@ function renderBossBattle() {
     let [positionX, positionY] = actionPositions[index];
     let rect = { positionX: positionX - 8, positionY: positionY - 25, width: 235, height: 34 };
     battleState.actionRects.push(rect);
-    let isSelected = battleState.actionIndex === index;
-    drawRectangle(rect.positionX, rect.positionY, rect.width, rect.height, battleState.resolving ? '#ddd8cf' : isSelected ? '#ffd79a' : '#fffdf4');
-    context.strokeStyle = isSelected ? '#a44881' : '#28243a';
+    let available = !battleState.resolving && battleActionAvailable(index);
+    let isSelected = available && battleState.actionIndex === index;
+    drawRectangle(rect.positionX, rect.positionY, rect.width, rect.height, !available ? '#d0ccca' : isSelected ? '#ffd79a' : '#fffdf4');
+    mokkaPanel(!available?'battle/button-disabled':isSelected?'battle/button-selected':'battle/button-normal',rect.positionX,rect.positionY,rect.width,rect.height);
+    context.strokeStyle = isSelected ? '#f5c990' : '#28243a';
     context.lineWidth = isSelected ? 3 : 2;
     context.strokeRect(rect.positionX + 1, rect.positionY + 1, rect.width - 2, rect.height - 2);
     drawBattleText(isSelected ? '>' : ' ', positionX + 2, positionY - 3, 15, '#a44881');
-    drawBattleText(actionLabel, positionX + 22, positionY - 3, 14, '#28243a', rect.width - 35);
+    drawBattleText(actionLabel, positionX + 22, positionY - 3, 14, available ? '#28243a' : '#77727a', rect.width - 35);
   });
   drawBattleText('Clic ou Flèches puis Entrée', 42, 526, 14, '#55515c');
 
   drawBattlePanel(600, 320, 345, 215);
   drawBattleText('EQUIPE', 620, 348, 17);
-  let teamActors = [activePlayer, partner];
+  let teamActors = [activePlayer, partner].filter(Boolean).sort((first, second) => first.id === 'alex' ? -1 : second.id === 'alex' ? 1 : 0);
   teamActors.forEach((actorEntity, index) => {
     if (!actorEntity) return;
     let rowY = 390 + index * 72;
     let actorName = actorEntity.id === 'alex' ? 'ALEX' : 'COLINE';
     let isActive = actorEntity === activePlayer;
     let actorColor = actorEntity.id === 'alex' ? '#287b9e' : '#9a4b7a';
+    if (isActive) drawRectangle(612, rowY - 21, 320, 68, '#503557');
     if (isActive) drawBattleText('>', 620, rowY, 14, actorColor);
     drawBattleText(
       actorEntity.lives <= 0 ? `${actorName}  K.O.` : actorName,
@@ -541,6 +873,7 @@ function drawLevelPlatform(platform, levelIndex, index) {
     context.globalAlpha = 1;
     return;
   }
+  if(!mokkaPlatform(platform,levelIndex,index)){
   let colors = PLATFORM_PALETTES[levelIndex];
   drawRectangle(platform.positionX, platform.positionY, platform.width, 13, colors[0]);
   drawRectangle(platform.positionX, platform.positionY, platform.width, 4, colors[1]);
@@ -570,7 +903,9 @@ function drawLevelPlatform(platform, levelIndex, index) {
       context.strokeRect(platform.positionX - 1, platform.positionY - 2, platform.width + 2, 17);
     }
   }
+  }
   if (platform.glitching && platform.warning) {
+    context.strokeStyle='#ff9cf4';context.lineWidth=2;context.strokeRect(platform.positionX-1,platform.positionY-2,platform.width+2,17);
     drawRectangle(platform.positionX + (Math.sin(gameTime * 35 + index) > 0 ? 8 : platform.width - 28), platform.positionY - 4, 20, 2, '#ffb2f3');
   }
 }
@@ -578,6 +913,7 @@ function drawLevelPlatform(platform, levelIndex, index) {
 function drawLevelHazards() {
   let hazards = levelHazards[currentLevelIndex] || [];
   for (let hazard of hazards) {
+    if(!mokkaVisible(hazard.positionX,hazard.width)) continue;
     let cycle = (levelElapsed + hazard.offset) % hazard.period;
     let active = cycle >= hazard.period - hazard.active;
     let warning = cycle >= hazard.period - hazard.active - hazard.warning;
@@ -625,11 +961,15 @@ function drawLevelHazards() {
         drawRectangle(hazard.positionX + shift, bandY, hazard.width * (active ? 0.9 : 0.45), 3, active ? '#ffb2ed' : '#9d8aff');
       }
     }
+    mokkaHazard(hazard,active,warning);
   }
 }
 
 // Render the background, world, entities, and on-screen interface.
 function renderGame() {
+  // Menu, pause and transition keep their last canvas frame without touching the image cache.
+  if(!['play','battle','defeat-animation'].includes(mode)) return;
+  mokkaGraphics()?.syncEngineLevel();
   if (currentLevelIndex === 4 && mode === 'battle') {
     renderBossBattle();
     return;
@@ -646,44 +986,70 @@ function renderGame() {
   gradient.addColorStop(1, palette[1]);
   context.fillStyle = gradient;
   context.fillRect(0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
-  let backgroundImage = backgrounds[currentLevelIndex];
-  if (backgroundImage.complete && backgroundImage.naturalWidth) context.drawImage(backgroundImage, 0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
+  const gfx=mokkaGraphics();
+  const layers=gfx?.getLevelLayers(currentLevelIndex) || [];
+  const layersReady=layers.length===5 && layers.every(l=>mokkaReady(l.image)&&l.width===l.image.naturalWidth&&l.height===l.image.naturalHeight);
+  if(layersReady) layers.slice(0,4).forEach(mokkaLayer);
+  else if(!gfx && mokkaReady(backgrounds[currentLevelIndex])) mokkaBlit(backgrounds[currentLevelIndex],0,0,VIEWPORT_WIDTH,VIEWPORT_HEIGHT);
   else drawFallbackBackground(currentLevelIndex);
   context.save();
   context.translate(-cameraOffset, 0);
-  drawRectangle(0, FLOOR_Y, worldWidth, 80, '#35253f');
-  drawRectangle(0, FLOOR_Y, worldWidth, 7, '#bf749c');
+  if(!layersReady){
+    drawRectangle(0,FLOOR_Y,worldWidth,80,'#35253f');
+    drawRectangle(0,FLOOR_Y,worldWidth,7,'#bf749c');
+  }
   for (let index = 0; index < platforms.length; index++)
-    drawLevelPlatform(platforms[index], currentLevelIndex, index);
+    if(mokkaVisible(platforms[index].positionX,platforms[index].width)) drawLevelPlatform(platforms[index], currentLevelIndex, index);
   if (mode === 'play') drawLevelHazards();
   if (currentLevelIndex !== 4) {
-    drawRectangle(worldWidth - 80, 350, 55, 110, '#624c91');
-    drawRectangle(worldWidth - 72, 360, 39, 100, '#e0a1f7');
-    drawText('SORTIE', worldWidth - 95, 338, 15);
+    if(mokkaVisible(worldWidth-80,55)){
+      if(!mokkaPortal()){
+        drawRectangle(worldWidth-80,350,55,110,'#624c91');
+        drawRectangle(worldWidth-72,360,39,100,'#e0a1f7');
+      }
+      drawText('SORTIE',worldWidth-95,338,15);
+    }
   }
-  for (let enemyActor of enemies) drawEnemy(enemyActor);
-  for (let pickup of heartPickups) drawText('♥', pickup.positionX, pickup.positionY + 20 + (pickup.groundedVisualOffset || 0), 24, '#ff577d');
+  for (let enemyActor of enemies) if(mokkaVisible(enemyActor.positionX,enemyActor.width)) drawEnemy(enemyActor);
+  for(let pickup of heartPickups){
+    if(pickup.collected || !mokkaVisible(pickup.positionX,pickup.width)) continue;
+    const y=pickup.positionY+(pickup.groundedVisualOffset||0);
+    if(!mokkaBlit(gfx?.getPickup(),pickup.positionX,y,pickup.width,pickup.height)){
+      // Fallback remains a medical kit, never a new health mechanic.
+      drawRectangle(pickup.positionX,y+3,pickup.width,pickup.height-6,'#eee8df');
+      drawRectangle(pickup.positionX+pickup.width/2-3,y+6,6,pickup.height-12,'#ba3049');
+      drawRectangle(pickup.positionX+5,y+pickup.height/2-3,pickup.width-10,6,'#ba3049');
+    }
+  }
   if (partner) drawActor(partner);
   if (activePlayer) drawActor(activePlayer);
-  for (let projectile of projectiles) drawRectangle(projectile.positionX, projectile.positionY, projectile.width, projectile.height, projectile.color);
+  for (let projectile of projectiles) if(mokkaVisible(projectile.positionX,projectile.width)){
+    drawRectangle(projectile.positionX,projectile.positionY,projectile.width,projectile.height,projectile.color);
+    mokkaProjectile(projectile);
+  }
   for (let platform of particles) drawRectangle(platform.positionX, platform.positionY, 4, 4, platform.color);
+  mokkaFeedback(false);
   context.restore();
+  if(layersReady) mokkaLayer(layers[4]);
   if (activePlayer) {
     drawRectangle(0, 0, VIEWPORT_WIDTH, 66, '#1b142c');
+    mokkaPanel('hud/hud-panel',0,0,VIEWPORT_WIDTH,66);
     drawText(`${currentLevelIndex + 1}/5  ${levels[currentLevelIndex][0]}`, 18, 23, 17, '#ffd18c', 924);
-    drawText(`${activePlayer.id.toUpperCase()}`, 18, 49, 17);
-    drawHearts(activePlayer, 75, 49);
-    drawText(`Pouvoir : ${activePlayer.cooldown > 0 ? Math.ceil(activePlayer.cooldown) + ' s' : 'PRÊT'}`, 150, 49, 17);
+    // Leave room for COLINE and the three hearts, independent of font metrics.
+    drawText(`${activePlayer.id.toUpperCase()}`, 18, 49, 17, '#fff', 66);
+    drawHearts(activePlayer, 92, 49);
+    drawText(`Pouvoir : ${activePlayer.cooldown > 0 ? Math.ceil(activePlayer.cooldown) + ' s' : 'PRÊT'}`, 160, 49, 17, '#fff', 178);
     drawText(activePlayer.isCrouching ? 'ACCROUPI' : 'S / ↓ : S’ACCROUPIR', 350, 49, 14, activePlayer.isCrouching ? '#9ff0bb' : '#d2bfdc');
     if (partner) {
-      drawText(`${partner.id.toUpperCase()}`, 735, 49, 16);
-      drawHearts(partner, 800, 49);
+      drawText(`${partner.id.toUpperCase()}`, 735, 49, 16, '#fff', 78);
+      drawHearts(partner, 825, 49);
+    } else {
+      drawText(`Ennemis à zigouiller : ${enemies.filter((enemyActor) => enemyActor.health > 0).length}`, 700, 49, 16, '#fff', 242);
     }
-    else drawText(`Ennemis : ${enemies.filter((enemyActor) => enemyActor.health > 0).length}`, 770, 49, 16);
     if (gameTime < noticeUntil) {
       drawRectangle(60, 77, 840, 38, '#20152ee8');
+      mokkaPanel('common/notice-panel',60,77,840,38);
       drawText(notice, 75, 102, 16, '#ffe1a0', 810);
     }
   }
 }
-

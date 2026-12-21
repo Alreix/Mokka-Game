@@ -1,0 +1,9 @@
+LORD MOKA — LA RÉVOLTE DE MIAOUGPT
+1. Décompresser tout le ZIP.
+2. Ouvrir le dossier Mokka-Game.
+3. Double-cliquer sur index.html, puis Nouvelle partie.
+Aucun serveur ni installation requis.
+Commandes : Q/D ou flèches, Espace (double saut), S/↓ (accroupi),
+F (tir), G (mêlée), E (pouvoir), P (pause).
+Boss : flèches + Entrée/Espace, ou clic.
+Consulter README.md pour la procédure complète et les limites des tests.

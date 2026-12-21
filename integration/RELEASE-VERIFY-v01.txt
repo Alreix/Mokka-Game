@@ -1,0 +1,5 @@
+PASS 641 images optimisées : SHA-256, dimensions, décodage intégral
+PASS couverture JPG originale : 1024 × 1536, décodage intégral
+PASS 109 sons : SHA-256, codecs, fréquence, durée et décodage FFmpeg intégral
+PASS catalogue autonome exact : 751 fichiers média, aucun fichier inattendu ni manquant
+PASS index.html : 10 scripts classiques locaux, CSS et ressources référencées, résolution logique intacte
