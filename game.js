@@ -247,9 +247,11 @@ function showBattlePause() {
 
 // Use the sprite manifest for one-shot battle animation lengths.
 function battleAnimationDuration(actorEntity, state) {
-  const spriteState = actorEntity.id === 'lord' ? state : state === 'idle' ? 'back' : `back-${state}`;
+  const spriteState = actorEntity.id === 'lord' || state === 'victory' ? state : state === 'idle' ? 'back' : `back-${state}`;
   const sheet = spriteSheets.get(`${actorEntity.id}/${spriteState}`);
-  return sheet ? sheet.frameCount / sheet.framesPerSecond : 0.5;
+  const natural = sheet ? sheet.frameCount / sheet.framesPerSecond : 0.5;
+  const minimum = state === 'attack' ? (actorEntity.id === 'lord' ? 1.5 : 1.2) : state === 'special' ? 2 : state === 'guard' ? 1 : 0;
+  return Math.max(natural, minimum);
 }
 
 const BATTLE_MESSAGE_SECONDS = Object.freeze({ action: 2.5, special: 3.5, announcement: 3, phase: 4 });
@@ -335,8 +337,18 @@ function updateBossBattlePhase(boss) {
 }
 
 function finishBossBattle() {
-  showEndingCinematic();
-  for (const actor of [activePlayer, partner]) if (actor?.lives > 0) actorEvent('hero.victory', actor);
+  if (battleState.phase === 'victoryCelebration') return;
+  battleState.phase = 'victoryCelebration';
+  battleState.phaseRemaining = 4;
+  battleState.resolving = true;
+  battleState.message = 'Victoire ! Lord Moka est vaincu !';
+  globalThis.MOKKA_AUDIO?.setScene('battle-victory');
+  stopMusic();
+  emitGameEvent('ui.victory');
+  for (const actor of [activePlayer, partner]) if (actor?.lives > 0) {
+    animateBattleActor(actor, 'victory', 4);
+    actorEvent('hero.victory', actor);
+  }
 }
 
 function loseBossBattle() {
@@ -473,7 +485,7 @@ function resolveBossCounter() {
 
 function resolveBattleSequenceStep() {
   const payload = battleState.payload;
-  if (!payload || !battleState.resolving) return;
+  if (!battleState.resolving || (!payload && battleState.phase !== 'victoryCelebration')) return;
   switch (battleState.phase) {
     case 'playerWindup':
       applyBattleActionImpact();
@@ -516,6 +528,9 @@ function resolveBattleSequenceStep() {
     case 'bossDeath':
       finishBossBattle();
       break;
+    case 'victoryCelebration':
+      showEndingCinematic();
+      break;
   }
 }
 
@@ -533,7 +548,7 @@ function performBattleAction() {
   if (actionIndex === 1) actorEntity.specialUses--;
   if (actionIndex === 2) actorEntity.items--;
   const animation = actionIndex === 0 ? 'attack' : actionIndex === 3 ? 'guard' : 'special';
-  const duration = battleAnimationDuration(actorEntity, animation);
+  const duration = actionIndex === 2 ? 1 : battleAnimationDuration(actorEntity, animation);
   animateBattleActor(actorEntity, animation, duration);
   battleState.resolving = true;
   battleState.phase = 'playerWindup';

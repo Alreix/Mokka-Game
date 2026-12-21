@@ -234,7 +234,7 @@ const MOKKA_ASSETS = (() => {
       for (const [state, spec] of Object.entries(DATA.sprites[id] || {})) {
         const isHero = actors.heroes.includes(id);
         const back = state === 'back' || state.startsWith('back-');
-        if (isHero && index === 4 && !back) continue;
+        if (isHero && index === 4 && !back && state !== 'victory') continue;
         if (isHero && index !== 4 && back) continue;
         add(spec.path, state === 'idle' || state === 'back' ? 100 : 80);
       }

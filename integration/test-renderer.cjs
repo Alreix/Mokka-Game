@@ -163,6 +163,7 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
  run('battleState.phase="phaseDialogue";battleState.phaseRemaining=4;bossPhase=2');render();assert(has('phase-2-protocol'));
  run('battleState.phase="phaseDialogue";battleState.phaseRemaining=4;bossPhase=3');render();assert(has('phase-3-rage'));
  run('battleState.phase="bossDeath";enemies[0].health=0;enemies[0].state="death"');render();assert(has('defeat-dissolve'));
+ run('battleState.phase="victoryCelebration";activePlayer.state="victory";partner.state="victory"');render();assert(has('/sprites/alex/victory')&&has('/sprites/coline/victory'));assert(texts.includes('VICTOIRE !'));
  console.log('PASS boss: exact boxes/actions, all 6 attacks, phase transition, defeat, shield, required text; no state mutation');
  run("mode='menu'"); await gfx.releaseLevel();const n=requests.length;render();assert.equal(requests.length,n);
  run('startLevel(0)');render();assert(texts.some(s=>s.includes('Pouvoir')));await gfx.prepareLevel(0);

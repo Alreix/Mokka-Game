@@ -509,8 +509,15 @@ function drawBattleHero(actorEntity, positionX, positionY, width, height) {
     hurt: 'back-hurt',
     guard: 'back-guard',
     death: 'back-death',
+    victory: 'victory',
   }[actorEntity.state] || 'back';
-  let progress = Math.min(1, actorEntity.animationTime / 0.5);
+  const animationDuration = battleState.animations?.find(a => a.actor === actorEntity && a.state === actorEntity.state);
+  const total = animationDuration ? actorEntity.animationTime + animationDuration.remaining : battleAnimationDuration(actorEntity, actorEntity.state);
+  const sheet = spriteSheets.get(`${actorEntity.id}/${animation}`);
+  const spriteTime = ['attack','special','guard'].includes(actorEntity.state) && sheet
+    ? Math.min((sheet.frameCount - 0.001) / sheet.framesPerSecond, actorEntity.animationTime / Math.max(total, .01) * sheet.frameCount / sheet.framesPerSecond)
+    : actorEntity.animationTime;
+  let progress = Math.min(1, actorEntity.animationTime / Math.max(total, .01));
   let lunge = actorEntity.state === 'attack'
     ? Math.sin(progress * Math.PI) * 24
     : actorEntity.state === 'special'
@@ -519,7 +526,7 @@ function drawBattleHero(actorEntity, positionX, positionY, width, height) {
   positionX += lunge;
   context.save();
   if (actorEntity.lives <= 0) context.globalAlpha = 0.4;
-  if (!drawSpriteFrame(context, actorEntity.id, animation, actorEntity.animationTime, positionX, positionY, width, height, 1)) {
+  if (!drawSpriteFrame(context, actorEntity.id, animation, spriteTime, positionX, positionY, width, height, 1)) {
     let clothesColor = actorEntity.id === 'alex' ? '#76549a' : '#c18bb8';
     drawRectangle(positionX + width * 0.28, positionY + height * 0.34, width * 0.44, height * 0.4, clothesColor);
     drawRectangle(positionX + width * 0.32, positionY + height * 0.7, width * 0.14, height * 0.28, '#38243f');
@@ -535,7 +542,9 @@ function drawBattleHero(actorEntity, positionX, positionY, width, height) {
 
 function drawBattleLord(boss, positionX, positionY, width, height) {
   let animation = boss.state === 'death' ? 'death' : boss.state === 'attack' || boss.state === 'special' || boss.state === 'hurt' ? boss.state : boss.stunTime > 0 ? 'hurt' : 'idle';
-  if (!drawSpriteFrame(context, 'lord', animation, boss.animationTime, positionX, positionY, width, height, -1)) {
+  const sheet = spriteSheets.get(`lord/${animation}`);
+  const spriteTime = ['attack','special'].includes(animation) && sheet ? Math.min((sheet.frameCount - .001) / sheet.framesPerSecond, boss.animationTime / battleAnimationDuration(boss, animation) * sheet.frameCount / sheet.framesPerSecond) : boss.animationTime;
+  if (!drawSpriteFrame(context, 'lord', animation, spriteTime, positionX, positionY, width, height, -1)) {
     context.fillStyle = '#211a2d';
     context.beginPath();
     context.ellipse(positionX + width * 0.5, positionY + height * 0.68, width * 0.42, height * 0.3, 0, 0, Math.PI * 2);
@@ -611,7 +620,7 @@ function renderBossBattle() {
   context.ellipse(250, 333, 160, 24, 0, 0, Math.PI * 2);
   context.fill();
   }
-  drawBattleLord(boss, 650, 66, 190, 245);
+  if (battleState.phase !== 'victoryCelebration') drawBattleLord(boss, 650, 66, 190, 245);
   let alex = activePlayer.id === 'alex' ? activePlayer : partner;
   let coline = activePlayer.id === 'coline' ? activePlayer : partner;
   const payload=battleState.payload;
@@ -631,6 +640,13 @@ function renderBossBattle() {
   mokkaBossAttackFX();
   mokkaFeedback(true);
 
+  if (battleState.phase === 'victoryCelebration') {
+    drawBattlePanel(230, 32, 500, 70);
+    drawBattleText('VICTOIRE !', 400, 76, 26, '#347a4b');
+    drawBattlePanel(150, 360, 660, 80);
+    drawBattleMessage(battleState.message, 175, 390, 610);
+    return;
+  }
   drawBattlePanel(20, 20, 540, 105);
   drawBattleText('LORD MOKA  Nv. 5', 40, 51, 17);
   drawBattleText(`PHASE ${bossPhase}`, 405, 51, 15, '#7543a5', 135);
