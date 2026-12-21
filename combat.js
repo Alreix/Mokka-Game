@@ -127,7 +127,7 @@ function damageEnemy(enemyActor, damageAmount) {
   if (enemyActor.health <= 0) {
     enemyActor.deathTime = 0.55;
     if (!platformEnemy) enemyActor.state = 'death';
-    if (enemyActor.id !== 'lord')
+    if (enemyActor.id !== 'lord' && Math.random() < 0.20)
       heartPickups.push({
         positionX: enemyActor.positionX + enemyActor.width / 2 - 12,
         positionY: enemyActor.positionY + enemyActor.height / 2 - 12,
