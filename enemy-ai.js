@@ -215,9 +215,8 @@ function updatePlatformEnemy(enemyActor, deltaTime) {
     return;
   }
   if (enemyActor.hurtTime > 0) {
-    if (enemyActor.aiState !== 'hurt') interruptEnemyAttack(enemyActor, 'hurt');
+    // Ordinary damage is feedback only; it must not pause the AI.
     enemyActor.hurtTime = Math.max(0, enemyActor.hurtTime - deltaTime);
-    return;
   }
   if (enemyActor.stunTime > 0) {
     if (enemyActor.aiState !== 'stunned') interruptEnemyAttack(enemyActor, 'stunned');

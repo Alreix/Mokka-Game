@@ -117,8 +117,8 @@ function damageEnemy(enemyActor, damageAmount) {
   }
   enemyActor.health = Math.max(0, enemyActor.health - damageAmount);
   const platformEnemy = Boolean(ENEMY_BEHAVIORS[enemyActor.id]);
-  if (platformEnemy) interruptEnemyAttack(enemyActor, enemyActor.health <= 0 ? 'death' : 'hurt');
-  enemyActor.attackWindup = 0;
+  if (platformEnemy && enemyActor.health <= 0) interruptEnemyAttack(enemyActor, 'death');
+  if (!platformEnemy || enemyActor.health <= 0) enemyActor.attackWindup = 0;
   if (!platformEnemy) enemyActor.state = 'hurt';
   enemyActor.hurtTime = 0.24;
   if (!platformEnemy) enemyActor.animationTime = 0;
