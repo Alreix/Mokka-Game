@@ -10,8 +10,8 @@ const ENEMY_BEHAVIORS = Object.freeze(Object.fromEntries(Object.entries({
   fridge:  { speed: 0, detection: 500, range: 450, damage: 1.0, windup: 1.00, cooldown: 4.0, duration: 0.5 },
   zombie:  { speed: 60, detection: 300, range: 45, damage: 0.5, windup: 0.45, cooldown: 1.8, duration: 0.20 },
   scooter: { speed: 95, detection: 450, range: 240, damage: 1.0, windup: 0.85, cooldown: 3.8, duration: 0.70 },
-  vr:      { speed: 40, detection: 320, range: 110, damage: 0.5, windup: 0.80, cooldown: 3.0, duration: 0.35 },
-  hacker:  { speed: 55, detection: 500, range: 420, damage: 0.5, windup: 0.90, cooldown: 3.5, duration: 0.50 },
+  vr:      { speed: 40, detection: 320, range: 300, damage: 0.5, windup: 0.80, cooldown: 3.0, duration: 0.35 },
+  hacker:  { speed: 55, detection: 500, range: 420, damage: 0.5, windup: 0.65, cooldown: 2.2, duration: 0.50 },
   printer: { speed: 0, detection: 500, range: 450, damage: 0.5, windup: 0.65, cooldown: 3.2, duration: 0.5 },
   toilet:  { speed: 45, detection: 250, range: 90, damage: 0.5, windup: 0.80, cooldown: 3.0, duration: 0.45 },
 }).map(([id, behavior]) => [id, Object.freeze(behavior)])));
@@ -98,7 +98,7 @@ function getEnemyWarningArea(enemyActor) {
     }
     case 'vacuum': return forwardArea(enemyActor, 95);
     case 'zombie': return forwardArea(enemyActor, 45);
-    case 'vr': return { positionX: enemyCenterX(enemyActor) - 110, positionY: enemyActor.positionY + enemyActor.height - 60, width: 220, height: 12 };
+    case 'vr': return null;
     case 'hacker': return { positionX: enemyActor.attackTargetX - 28, positionY: enemyActor.attackTargetFeet - 100, width: 56, height: 100 };
     case 'toilet': return forwardArea(enemyActor, 64, 110);
     case 'drone': return { positionX: enemyCenterX(enemyActor) - 8, positionY: enemyActor.positionY + enemyActor.height, width: 16, height: Math.max(0, FLOOR_Y - enemyActor.positionY - enemyActor.height) };
@@ -141,6 +141,7 @@ function releaseEnemyAttack(enemyActor, behavior) {
   const color = ATTACK_COLORS[enemyActor.id];
   switch (enemyActor.id) {
     case 'alien': launchEnemyProjectile(enemyActor, 260, color); break;
+    case 'vr': launchEnemyProjectile(enemyActor, 280, color, 42); break;
     case 'drone':
       fireProjectile(enemyActor, true, 300, color, behavior.damage, {
         positionX: enemyCenterX(enemyActor) - 8, positionY: enemyActor.positionY + enemyActor.height,
@@ -198,7 +199,7 @@ function canEnemyReachPlayer(enemyActor) {
     return activePlayer.positionY < enemyActor.positionY + enemyActor.height &&
       activePlayer.positionY + activePlayer.height > enemyActor.positionY;
   }
-  if (['vr', 'toilet'].includes(enemyActor.id)) {
+  if (enemyActor.id === 'toilet') {
     return Math.abs(activePlayer.positionY + activePlayer.height - (enemyActor.positionY + enemyActor.height)) <= 110;
   }
   return true;

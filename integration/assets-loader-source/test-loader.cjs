@@ -25,7 +25,7 @@ const run=s=>vm.runInContext(s,ctx);const api=ctx.MOKKA_ASSETS;
   const loaded=stats.paths.map(x=>x.path);
   for(const id of expected[i])assert(loaded.some(p=>p.startsWith('assets/sprites/'+id+'/')));
   for(const id of expected.flat().filter(id=>!expected[i].includes(id)))assert(!loaded.some(p=>p.startsWith('assets/sprites/'+id+'/')));
-  assert(!loaded.some(p=>p.startsWith('assets/sprites/moka/')||(p.includes('/props/')&&p!=='assets/levels/1/props/craft/02-ufo-scout.webp')||p.includes('/terrain/')));
+  assert(!loaded.some(p=>p.startsWith('assets/sprites/moka/')||(p.includes('/props/')&&!['assets/levels/1/props/craft/02-ufo-scout.webp','assets/levels/3/props/domotics/router-v01.webp'].includes(p))||p.includes('/terrain/')));
   console.log('PASS level '+(i+1)+': '+result.ready+' images, '+(stats.decodedRGBABytes/1048576).toFixed(2)+' MiB RGBA estimated, dimensions and scene filtering correct');
  }
  const draw=run(`(()=>{currentLevelIndex=4;mode='battle';const calls=[];const c={save(){},restore(){},translate(...v){calls.push(['translate',...v])},scale(...v){calls.push(['scale',...v])},drawImage(img,...v){calls.push(['draw',...v])}};const ok=drawSpriteFrame(c,'lord','death',999,650,66,190,245,-1);const e=MOKKA_ASSETS.getBossEffect('royal-paw');const f=MOKKA_ASSETS.getAnimationFrame(e,999,false);return {ok,calls,fw:spriteSheets.get('lord/death').frameWidth,n:spriteSheets.get('lord/death').frameCount,ef:f.frameIndex,en:e.frames,smoothing:c.imageSmoothingEnabled}})()`);

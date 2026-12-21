@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),asse
 const root=path.resolve(process.argv[2]||'.'), ref=path.resolve(process.argv[3]||root);
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'integration/image-optimization-manifest-v01.json')));
 const actual=Object.fromEntries(manifest.files.filter(f=>fs.existsSync(path.join(root,f.path))).map(f=>[f.path,[f.width,f.height]]));
-const requests=[],draws=[],texts=[],rects=[];let stack=0;
+const requests=[],draws=[],texts=[],rects=[],fills=[],outlines=[];let stack=0;
 class MockImage{
  constructor(){this.complete=true;this.naturalWidth=0;this.naturalHeight=0}
  set src(p){this._src=p;this.complete=false;requests.push(p);this.timer=setTimeout(()=>{this.complete=true;this.timer=null;const a=actual[p];if(a){[this.naturalWidth,this.naturalHeight]=a;this.onload?.()}else this.onerror?.()},1)}
@@ -13,6 +13,7 @@ class MockImage{
 }
 const ctx=new Proxy({save(){stack++},restore(){assert(stack>0);stack--},measureText(s){return {width:String(s).length*7}},
  createLinearGradient(){return {addColorStop(){}}},rect(...a){rects.push(a)},
+ fillRect(...a){fills.push([...a,this.fillStyle])},strokeRect(...a){outlines.push(a)},
  drawImage(img,...a){assert(img.naturalWidth&&img.naturalHeight,'not ready');assert(a.every(Number.isFinite),img.src+' '+a);if(a.length===8){assert(a[0]>=0&&a[1]>=0&&a[2]>0&&a[3]>0&&a[0]+a[2]<=img.naturalWidth+0.001&&a[1]+a[3]<=img.naturalHeight+0.001,'source crop '+img.src+' '+a)}draws.push([img.src,...a])},
  fillText(s,...a){texts.push(String(s));assert(a.every(Number.isFinite))}}, {get(t,k){return k in t?t[k]:(()=>{})}});
 function elem(){return {style:{},append(){},appendChild(){},replaceChildren(){},addEventListener(){},classList:{add(){},remove(){}},getContext(){return ctx}}}
@@ -27,7 +28,7 @@ for(const file of ['config.js','assets.js','audio.js','ui.js','entities.js','com
  run(source);
 }
 const gfx=realm.MOKKA_ASSETS;
-const reset=()=>{draws.length=0;texts.length=0;rects.length=0};
+const reset=()=>{draws.length=0;texts.length=0;rects.length=0;fills.length=0;outlines.length=0};
 const has=s=>draws.some(d=>d[0].includes(s));
 const snapshot=()=>run('JSON.stringify({activePlayer,partner,enemies,heartPickups,projectiles,platforms,particles,cameraOffset,levelElapsed,mode,bossPhase,bossShieldActive,battleState:battleState?{...battleState,actionRects:[]}:null})');
 function render(){const before=snapshot();reset();run('renderGame()');assert.equal(stack,0);assert.equal(snapshot(),before,'renderer mutated gameplay')}
@@ -71,12 +72,81 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
       }
     }
   }
+  // Each hazard phase uses one artwork path, never a procedural overlay.
+  for (const hazard of JSON.parse(run('JSON.stringify(levelHazards[currentLevelIndex])'))) {
+  for (const phase of [0.1, hazard.period-hazard.active-hazard.warning/2, hazard.period-0.1]) {
+    run(`cameraOffset=${hazard.positionX-200};levelElapsed=${phase-hazard.offset+hazard.period}`);
+    reset();run('drawLevelHazards()');
+    assert.equal(fills.length,0,'legacy hazard fill in level '+(i+1));
+    assert.equal(outlines.length,0,'legacy hazard outline in level '+(i+1));
+    if (phase > .1 || i !== 0) assert(has('/hazards/'));
+    if (i===2) assert(has('/router-v01.webp'));
+    if (i===3) assert(has('/emitter-'));
+    if (i===0) assert(has('/02-ufo-scout.webp'));
+  }
+  }
+  // Exercise actual AI updates, not just forced attack animations.
+  for (const id of [...new Set(JSON.parse(run('JSON.stringify(enemies.map(e=>e.id))')))]) {
+    run(`{const e=enemies.find(e=>e.id===${JSON.stringify(id)});const b=ENEMY_BEHAVIORS[e.id];
+      e.positionX=350;e.positionY=FLOOR_Y-e.height;e.isSentry=false;e.health=e.maxHealth;e.hurtTime=0;e.stunTime=0;e.aiState='idle';e.cooldownRemaining=0;mode='play';
+      activePlayer.positionX=e.positionX+e.width/2-activePlayer.width/2+Math.min(b.range/2,30);
+      activePlayer.positionY=FLOOR_Y-activePlayer.height;if(e.isFlying)e.positionY=300;
+      cameraOffset=0;updatePlatformEnemy(e,.016);
+      if(e.aiState!=='windup')throw Error('No windup: '+e.id);
+      updatePlatformEnemy(e,b.windup+.01);
+      if(e.aiState!=='attack')throw Error('No attack: '+e.id);
+      if(!e.attackArea && !['mower','scooter'].includes(e.id) && !projectiles.some(p=>p.sourceId===e.id))throw Error('No attack payload: '+e.id);
+      interruptEnemyAttack(e,'idle');projectiles=[];
+      if(b.speed>0){
+        e.cooldownRemaining=b.cooldown;activePlayer.positionX=e.positionX+Math.min(b.detection-20, b.range+40);
+        const x=e.positionX;updatePlatformEnemy(e,.1);
+        if(e.positionX===x)throw Error('No movement: '+e.id);
+      }
+    }`);
+  }
+  // Missing textures still expose an active hazard.
+  run('cameraOffset=levelHazards[currentLevelIndex][0].positionX-200;levelElapsed=levelHazards[currentLevelIndex][0].period-0.1-levelHazards[currentLevelIndex][0].offset');
+  reset();run('{const original=mokkaImage;try{mokkaImage=()=>false;drawLevelHazards()}finally{mokkaImage=original}}');
+  assert(fills.length>0,'missing hazard fallback');
   if(i===3){run('platforms[2].warning=true;platforms[2].disabled=true;cameraOffset=500');render()}
   run("activePlayer.state='special';activePlayer.attack=.5;cameraOffset=0");render();assert(has('/effects/powers/'));
   for(const id of [['alien','mower','drone'],['vacuum','toaster','fridge'],['zombie','scooter','vr'],['hacker','printer','toilet']][i]){
     run('cameraOffset=0;projectiles=[];enemies.forEach(e=>e.health=0);{const e=enemies.find(e=>e.id==='+JSON.stringify(id)+');e.health=e.maxHealth;e.positionX=350;e.attackTargetX=450;e.attackTargetY=350;e.attackTargetFeet=460;releaseEnemyAttack(e,ENEMY_BEHAVIORS[e.id]);}');render();
-    assert(has('/effects/enemies/'+id+'/'), 'enemy VFX '+id);
+    if(id==='vr') {
+      assert.equal(run('projectiles.length'),1);
+      assert.equal(run('projectiles[0].sourceId'),'vr');
+      assert(run('projectiles[0].velocityX>0'));
+      assert.equal(run('enemies.find(e=>e.id==="vr").attackArea'),null);
+      assert(has('/effects/enemies/vr/energy-orb-v01.png'),'VR animated energy sprite');
+      assert(!fills.some(f=>f[4]==='#e1ceff'),'no procedural VR orb');
+    } else assert(has('/effects/enemies/'+id+'/'), 'enemy VFX '+id);
+    if(id==='hacker') {
+      assert.equal(run('ENEMY_BEHAVIORS.hacker.cooldown'),2.2);
+      run('{const e=enemies.find(e=>e.id==="hacker");updateEnemyAttack(e,.5,ENEMY_BEHAVIORS.hacker)}');
+      assert.equal(run('enemies.find(e=>e.id==="hacker").attackArea'),null);
+      render();assert(has('/effects/enemies/hacker/'),'harmless recovery afterglow');
+    }
+    const e=JSON.parse(run('JSON.stringify(enemies.find(e=>e.id==='+JSON.stringify(id)+'))'));
+    const shots=JSON.parse(run('JSON.stringify(projectiles)'));
+    const same=(a,b)=>a.slice(0,4).every((v,k)=>v===b[k]);
+    for(const shot of shots) assert(!fills.some(f=>same(f,[shot.positionX,shot.positionY,shot.width,shot.height])&&f[4]===shot.color),'duplicate projectile '+id);
+    if(e.attackArea) {
+      const area=e.attackArea;
+      assert(!outlines.some(f=>same(f,[area.positionX,area.positionY,area.width,area.height])),'attack outline '+id);
+      assert(!fills.some(f=>same(f,[area.positionX,area.positionY,area.width,area.height])&&f[4]===run('ATTACK_COLORS['+JSON.stringify(id)+']')),'legacy active area '+id);
+    }
+    run('{const e=enemies.find(e=>e.id==='+JSON.stringify(id)+');startEnemyWindup(e,ENEMY_BEHAVIORS[e.id])}');
+    reset();run('drawEnemyWarning(enemies.find(e=>e.id==='+JSON.stringify(id)+'))');
+    assert(texts.includes('!'),'missing windup warning '+id);
+    assert.equal(outlines.length,0);assert.equal(fills.length,0);
+
   }
+  // Replacement effects suppress only their own legacy particles.
+  assert.equal(run("mokkaParticleFallback({visualEffect:'impact'})"),false);
+  assert.equal(run("mokkaParticleFallback({visualEffect:'electric'})"),false);
+  assert.equal(run("mokkaParticleFallback({visualEffect:'special',visualSource:activePlayer.id})"),false);
+  assert.equal(run("mokkaParticleFallback({visualEffect:null})"),true);
+  assert.equal(run("mokkaParticleFallback({visualEffect:'special',visualSource:'missing'})"),true);
   console.log('PASS level',i+1,': layers in order, endpoint camera, pickups, portal, hazard, platform, power, HUD; no state mutation');
  }
  run('startLevel(4)');assert.equal((await gfx.prepareLevel(4)).errors.length,0);render();

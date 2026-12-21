@@ -98,23 +98,29 @@ function mokkaPower(actor,x,y,w,h,phase,time,direction=1) {
   const width=height*(spec.frameWidth/spec.frameHeight);
   return mokkaFrame(spec,time,x+w/2,y+h,width,height,spec.anchorNormalized || [0.5,0.9],direction);
 }
-function mokkaEnemyFX(actor) {
-  if(actor.aiState!=='attack' || !actor.attackArea) return;
-  const spec=mokkaGraphics()?.getEnemyEffect(actor.id);
-  if(!spec || (!['zone','melee','attached'].includes(spec.kind) && actor.id!=='vr')) return;
-  // A charge damages on contact with the moving actor, not its entire predicted path.
-  const a=spec.kind==='attached'?actor:actor.attackArea;
-  // Render only inside the actual active rectangle; warning outlines remain above it.
+function mokkaEnemyFX(actor, warning = false) {
+  const spec = mokkaGraphics()?.getEnemyEffect(actor.id);
+  if (!spec || !['zone', 'melee', 'attached'].includes(spec.kind)) return false;
+  const afterglow = !warning && actor.id === 'hacker' && actor.aiState === 'recovery';
+  // Charge artwork is attached to the actor; its predicted path is not a damage zone.
+  if (warning && spec.kind === 'attached') return false;
+  const area = warning ? actor.warningArea : afterglow ? getEnemyWarningArea(actor) : spec.kind === 'attached' ? actor : actor.attackArea;
+  if (!area || (!warning && !afterglow && actor.aiState !== 'attack') || area.width <= 0 || area.height <= 0) return false;
   context.save();
-  context.beginPath(); context.rect(a.positionX,a.positionY,a.width,a.height); context.clip();
-  const t=actor.animationTime || 0;
-  const strong=spec.activeFrameIndices0Based;
-  const time=strong?.length ? strong[Math.floor(t*spec.fps)%strong.length]/spec.fps : t;
-  const anchor=spec.anchorNormalized || [0.5,0.5];
-  const w=a.width,h=a.height;
-  const x=a.positionX+w*(actor.direction<0?1-anchor[0]:anchor[0]),y=a.positionY+h*anchor[1];
-  mokkaFrame(spec,time,x,y,w,h,anchor,actor.direction,false);
+  context.beginPath();
+  context.rect(area.positionX, area.positionY, area.width, area.height);
+  context.clip();
+  const t = actor.animationTime || 0;
+  const strong = spec.activeFrameIndices0Based;
+  const time = warning ? 0 : actor.id === 'hacker' ? (spec.holdFrameWhileDamageAreaActive0Based ?? 2) / spec.fps : strong?.length ? strong[Math.floor(t * spec.fps) % strong.length] / spec.fps : t;
+  const anchor = spec.anchorNormalized || [0.5, 0.5];
+  if (warning) context.globalAlpha = 0.35 + 0.15 * Math.sin(gameTime * 12);
+  if (afterglow) context.globalAlpha = Math.max(0, Math.min(1, actor.aiTimer / 0.5));
+  const drawn = mokkaFrame(spec, time,
+    area.positionX + area.width * (actor.direction < 0 ? 1 - anchor[0] : anchor[0]),
+    area.positionY + area.height * anchor[1], area.width, area.height, anchor, actor.direction, false);
   context.restore();
+  return drawn;
 }
 function mokkaProjectile(projectile) {
   // Current dev carries hostile + unique ATTACK_COLORS, not an owner ID.
@@ -123,8 +129,8 @@ function mokkaProjectile(projectile) {
   const ids=Object.keys(ATTACK_COLORS).filter(id=>ATTACK_COLORS[id]===projectile.color);
   const id=projectile.sourceId || (ids.length===1?ids[0]:null);
   const spec=id&&mokkaGraphics()?.getEnemyEffect(id);
-  if(!spec || spec.kind!=='projectile' || id==='vr') return false;
-  const w=Math.max(projectile.width,projectile.height)*2.1;
+  if(!spec || spec.kind!=='projectile') return false;
+  const w=id === 'vr' ? 88.2 : Math.max(projectile.width,projectile.height)*2.1;
   const h=w*spec.frameHeight/spec.frameWidth;
   const x=projectile.positionX+projectile.width/2,y=projectile.positionY+projectile.height/2;
   const angle=Math.atan2(projectile.velocityY,projectile.velocityX);
@@ -158,21 +164,15 @@ function mokkaHazard(h,active,warning) {
   const paths={
     'ufo-beam':[null,'hazards/beams/02-warning-high.png','hazards/beams/03-active.png'],
     'electric-floor':['hazards/hazard-01-floor-inactive-v01.png','hazards/hazard-02-floor-warning-v01.png','hazards/hazard-03-floor-active-v01.png'],
-    'wifi-pulse':[null,'hazards/wifi-warning-v01.png','hazards/wifi-active-v01.png'],
+    'wifi-pulse':['hazards/wifi-inactive-v01.png','hazards/wifi-warning-v01.png','hazards/wifi-active-v01.png'],
     'glitch-column':[null,'effects/hacker-glitch-column-v01.png','effects/hacker-glitch-column-v01.png']
   }[h.type];
-  if(!paths?.[phase]) return;
+  if (!paths?.[phase]) return false;
   context.save();
-  if(warning && !active) context.globalAlpha=0.5;
-  mokkaImage('assets/levels/'+(currentLevelIndex+1)+'/'+paths[phase],h.positionX,h.positionY,h.width,h.height);
+  if (warning && !active) context.globalAlpha=0.55;
+  const drawn = mokkaImage('assets/levels/'+(currentLevelIndex+1)+'/'+paths[phase],h.positionX,h.positionY,h.width,h.height);
   context.restore();
-  if(warning || active){
-    context.save();
-    context.strokeStyle=active?'#fff5ce':'#ffce87';
-    context.lineWidth=active?2:1;
-    context.strokeRect(h.positionX,h.positionY,h.width,h.height);
-    context.restore();
-  }
+  return drawn;
 }
 function mokkaPortal() {
   const open=!enemies.some(e=>e.health>0);
@@ -189,6 +189,19 @@ function mokkaPortal() {
   return names && mokkaImage('assets/levels/'+(currentLevelIndex+1)+'/portal/'+names[open?1+frame:0],worldWidth-80,350,55,110);
 }
 // Discrete presentation events are advanced by game.js, not by drawing.
+function mokkaParticleFallback(particle) {
+  const gfx = mokkaGraphics();
+  if (particle.visualEffect === 'impact' || particle.visualEffect === 'electric') {
+    const kind = particle.visualEffect === 'electric' ? 'electric-discharge' : 'energy-impact';
+    for (let frame = 1; frame <= 4; frame++) {
+      if (!mokkaReady(gfx?.getReadyImage('assets/effects/impacts/' + kind + '-0' + frame + '.png'))) return true;
+    }
+    return false;
+  }
+  if (particle.visualEffect === 'special')
+    return !gfx?.getAnimationFrame(gfx.getPowerEffect(particle.visualSource, 'aura'), 0, false);
+  return true; // Double jumps and other effects without replacement keep their particles.
+}
 function mokkaFeedback(inBattle) {
   if (typeof feedbackEffects === 'undefined') return;
   for (const event of feedbackEffects) {
@@ -337,38 +350,42 @@ function drawActor(actorEntity) {
 
 // Show the locked attack path before it becomes dangerous.
 function drawEnemyWarning(enemyActor) {
-  if (!ENEMY_BEHAVIORS[enemyActor.id]) return;
-  const area = enemyActor.warningArea || enemyActor.attackArea;
+  if (!ENEMY_BEHAVIORS[enemyActor.id] || enemyActor.aiState !== 'windup') return;
   const color = ATTACK_COLORS[enemyActor.id];
+  const area = enemyActor.warningArea;
+  // A dim preview of the new attack artwork is exclusive to windup.
+  const drawn = mokkaEnemyFX(enemyActor, true);
   context.save();
-  if (area) {
-    context.globalAlpha = enemyActor.aiState === 'windup' ? 0.26 : 0.18;
-    drawRectangle(area.positionX, area.positionY, area.width, area.height, color);
-    context.globalAlpha = 0.7;
+  context.globalAlpha = 0.9;
+  const warningX = area ? area.positionX + area.width / 2 : enemyCenterX(enemyActor);
+  const warningY = Math.max(75, area ? area.positionY - 5 : enemyActor.positionY - 38);
+  drawText('!', warningX - 3, warningY, 18, '#ffe29a');
+  if (!drawn) {
+    // Projectile/charge telegraphs use a readable line, never a filled hitbox.
     context.strokeStyle = color;
     context.lineWidth = 2;
-    context.strokeRect(area.positionX, area.positionY, area.width, area.height);
-    if (enemyActor.aiState === 'windup' && CHARGE_SPEEDS[enemyActor.id]) {
-      context.font = 'bold 20px system-ui';
-      context.fillStyle = color;
-      context.fillText(enemyActor.direction > 0 ? '▶' : '◀', enemyCenterX(enemyActor) - 10, enemyActor.positionY - 12);
-    }
-  } else if (enemyActor.aiState === 'windup') {
-    context.strokeStyle = color;
-    context.lineWidth = 2;
-    context.globalAlpha = 0.75;
     context.setLineDash([6, 5]);
-    const sourceX = enemyCenterX(enemyActor);
-    const sourceY = enemyCenterY(enemyActor);
-    const angle = Math.atan2(enemyActor.attackTargetY - sourceY, enemyActor.attackTargetX - sourceX);
-    const distance = Math.min(230, Math.hypot(enemyActor.attackTargetX - sourceX, enemyActor.attackTargetY - sourceY));
-    for (const offset of enemyActor.id === 'printer' ? [-12, 0, 12] : [0]) {
-      const direction = angle + offset * Math.PI / 180;
-      context.beginPath();
-      context.moveTo(sourceX, sourceY);
-      context.lineTo(sourceX + Math.cos(direction) * distance, sourceY + Math.sin(direction) * distance);
-      context.stroke();
+    const sourceX = enemyCenterX(enemyActor), sourceY = enemyCenterY(enemyActor);
+    context.beginPath();
+    if (area) {
+      const y = area.positionY + area.height / 2;
+      if (enemyActor.id === 'drone') {
+        context.moveTo(area.positionX + area.width / 2, area.positionY);
+        context.lineTo(area.positionX + area.width / 2, area.positionY + area.height);
+      } else {
+        context.moveTo(area.positionX, y);
+        context.lineTo(area.positionX + area.width, y);
+      }
+    } else {
+      const angle = Math.atan2(enemyActor.attackTargetY - sourceY, enemyActor.attackTargetX - sourceX);
+      const distance = Math.min(230, Math.hypot(enemyActor.attackTargetX - sourceX, enemyActor.attackTargetY - sourceY));
+      for (const offset of enemyActor.id === 'printer' ? [-12, 0, 12] : [0]) {
+        const direction = angle + offset * Math.PI / 180;
+        context.moveTo(sourceX, sourceY);
+        context.lineTo(sourceX + Math.cos(direction) * distance, sourceY + Math.sin(direction) * distance);
+      }
     }
+    context.stroke();
   }
   context.restore();
 }
@@ -376,7 +393,15 @@ function drawEnemyWarning(enemyActor) {
 // Draw an enemy with a health bar and the boss shield.
 function drawEnemy(enemyActor) {
   if (enemyActor.health <= 0 && enemyActor.deathTime <= 0) return;
-  mokkaEnemyFX(enemyActor);
+  if (enemyActor.aiState === 'attack' && enemyActor.attackArea && !mokkaEnemyFX(enemyActor)) {
+    // Only missing artwork permits the legacy active-zone fallback.
+    const area = CHARGE_SPEEDS[enemyActor.id] ? enemyActor : enemyActor.attackArea;
+    context.save();
+    context.globalAlpha = 0.35;
+    drawRectangle(area.positionX, area.positionY, area.width, area.height, ATTACK_COLORS[enemyActor.id]);
+    context.restore();
+  }
+  if (enemyActor.id === 'hacker' && enemyActor.aiState === 'recovery') mokkaEnemyFX(enemyActor);
   drawEnemyWarning(enemyActor);
   const animationTime = enemyActor.state === 'attack' && ENEMY_BEHAVIORS[enemyActor.id]
     ? Math.min(enemyActor.animationTime, 3 / 8) : enemyActor.animationTime;
@@ -407,11 +432,6 @@ function drawEnemy(enemyActor) {
       drawRectangle(positionX + 8, positionY + enemyActor.height - 8, 12, 8, '#302239');
       drawRectangle(positionX + 34, positionY + enemyActor.height - 8, 12, 8, '#302239');
     }
-  }
-  if (enemyActor.isElite && enemyActor.health > 0) {
-    context.strokeStyle = '#ffd36a';
-    context.lineWidth = 2;
-    context.strokeRect(enemyActor.positionX - 2, enemyActor.positionY - 2, enemyActor.width + 4, enemyActor.height + 4);
   }
   if (enemyActor.health > 0) {
     let label = `${names[enemyActor.id] || enemyActor.id}${enemyActor.isElite ? ' · ÉLITE' : ''}`;
@@ -876,7 +896,8 @@ function drawLevelPlatform(platform, levelIndex, index) {
     context.globalAlpha = 1;
     return;
   }
-  if(!mokkaPlatform(platform,levelIndex,index)){
+  const artwork = mokkaPlatform(platform,levelIndex,index);
+  if(!artwork){
   let colors = PLATFORM_PALETTES[levelIndex];
   drawRectangle(platform.positionX, platform.positionY, platform.width, 13, colors[0]);
   drawRectangle(platform.positionX, platform.positionY, platform.width, 4, colors[1]);
@@ -907,10 +928,7 @@ function drawLevelPlatform(platform, levelIndex, index) {
     }
   }
   }
-  if (platform.glitching && platform.warning) {
-    context.strokeStyle='#ff9cf4';context.lineWidth=2;context.strokeRect(platform.positionX-1,platform.positionY-2,platform.width+2,17);
-    drawRectangle(platform.positionX + (Math.sin(gameTime * 35 + index) > 0 ? 8 : platform.width - 28), platform.positionY - 4, 20, 2, '#ffb2f3');
-  }
+  if (platform.glitching && platform.warning) drawText('!', platform.positionX + platform.width / 2 - 3, platform.positionY - 18, 18, '#ffb2f3');
 }
 
 function drawLevelHazards() {
@@ -920,6 +938,21 @@ function drawLevelHazards() {
     let cycle = (levelElapsed + hazard.offset) % hazard.period;
     let active = cycle >= hazard.period - hazard.active;
     let warning = cycle >= hazard.period - hazard.active - hazard.warning;
+    if (hazard.type === 'wifi-pulse') {
+      // The emitter remains visible even when the damaging wave is inactive.
+      mokkaImage('assets/levels/3/props/domotics/router-v01.webp',
+        hazard.positionX - 30, hazard.positionY - 19, 30, 37, false);
+    }
+    if (hazard.type === 'glitch-column') {
+      // The emitter artwork includes its own beam; never draw a second beam.
+      const path = 'assets/levels/4/hazards/emitter-' + (active || warning ? 'active' : 'inactive') + '-v01.png';
+      context.save();
+      if (warning && !active) context.globalAlpha = 0.65;
+      const drawn = mokkaImage(path, hazard.positionX - 22, hazard.positionY,
+        hazard.width + 44, hazard.height, false);
+      context.restore();
+      if (drawn) continue;
+    }
     if (hazard.type === 'ufo-beam') {
       const craftWidth = hazard.width + 28;
       const craftHeight = Math.round(craftWidth * 139 / 244);
@@ -928,12 +961,15 @@ function drawLevelHazards() {
       drawRectangle(hazard.positionX - 7, hazard.positionY - 14, hazard.width + 14, 8, '#6d6c93');
       drawRectangle(hazard.positionX + 10, hazard.positionY - 18, hazard.width - 20, 6, '#d5f7ff');
       }
+      if (mokkaHazard(hazard, active, warning)) continue;
       if (warning || active) {
         drawRectangle(hazard.positionX + 8, hazard.positionY, hazard.width - 16, hazard.height, active ? 'rgba(143, 239, 255, 0.45)' : 'rgba(143, 239, 255, 0.14)');
         context.strokeStyle = active ? '#d9fbff' : '#89e7f2';
         context.lineWidth = active ? 3 : 1;
         context.strokeRect(hazard.positionX + 8, hazard.positionY, hazard.width - 16, hazard.height);
       }
+    } else if (mokkaHazard(hazard, active, warning)) {
+      continue;
     } else if (hazard.type === 'electric-floor') {
       drawRectangle(hazard.positionX, hazard.positionY, hazard.width, hazard.height, active ? '#f8d968' : warning ? '#b97952' : '#514553');
       if (warning || active) {
@@ -969,7 +1005,6 @@ function drawLevelHazards() {
         drawRectangle(hazard.positionX + shift, bandY, hazard.width * (active ? 0.9 : 0.45), 3, active ? '#ffb2ed' : '#9d8aff');
       }
     }
-    mokkaHazard(hazard,active,warning);
   }
 }
 
@@ -1032,10 +1067,9 @@ function renderGame() {
   if (partner) drawActor(partner);
   if (activePlayer) drawActor(activePlayer);
   for (let projectile of projectiles) if(mokkaVisible(projectile.positionX,projectile.width)){
-    drawRectangle(projectile.positionX,projectile.positionY,projectile.width,projectile.height,projectile.color);
-    mokkaProjectile(projectile);
+    if (!mokkaProjectile(projectile)) drawRectangle(projectile.positionX,projectile.positionY,projectile.width,projectile.height,projectile.color);
   }
-  for (let platform of particles) drawRectangle(platform.positionX, platform.positionY, 4, 4, platform.color);
+  for (const particle of particles) if (mokkaParticleFallback(particle)) drawRectangle(particle.positionX, particle.positionY, 4, 4, particle.color);
   mokkaFeedback(false);
   context.restore();
   if(layersReady) mokkaLayer(layers[4]);

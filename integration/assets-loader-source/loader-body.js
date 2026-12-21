@@ -243,6 +243,8 @@ const MOKKA_ASSETS = (() => {
       if (effect) add(effect.path, 50);
     }
     if (index === 4) for (const effect of Object.values(DATA.boss.effects)) add(effect.path, 50);
+    if (index === 0) add('assets/levels/1/props/craft/02-ufo-scout.webp', 60);
+    if (index === 2) add('assets/levels/3/props/domotics/router-v01.webp', 60);
     for (const file of DATA.files) {
       if (file.role !== 'runtime') continue;
       const path = file.path;

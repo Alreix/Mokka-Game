@@ -707,7 +707,7 @@ function updateGame(deltaTime) {
     if (projectile.hostile) {
       for (let actorEntity of [activePlayer, partner].filter(Boolean))
         if (actorEntity.lives > 0 && rectanglesOverlap(projectile, actorEntity)) {
-          emitGameEvent('common.projectile-impact', {effect: 'impact', x: projectile.positionX+projectile.width/2, y: projectile.positionY+projectile.height/2});
+          emitGameEvent('common.projectile-impact', {effect: actorEntity.invulnerabilityTime > 0 ? 'impact' : undefined, x: projectile.positionX+projectile.width/2, y: projectile.positionY+projectile.height/2});
           let projectileDamage = Number.isFinite(projectile.damage) && projectile.damage > 0 ? projectile.damage : 0.5;
           damagePlayer(actorEntity, projectileDamage);
           if (mode !== 'play') return;

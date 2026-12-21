@@ -42,6 +42,17 @@ function pass(s){console.log('PASS '+s)}
  draws.length=0;run('renderGame()');assert(draws.includes('assets/ui/common/health-kit-icon.png'));
  run('activePlayer.positionY=FLOOR_Y-activePlayer.height-1;activePlayer.isGrounded=false;activePlayer.velocityY=100;updateGame(.016)');assert.equal(count('hero.land'),1);run('updateGame(.016)');assert.equal(count('hero.land'),1);
  pass('shot owner, real impact, invulnerability, one heal and one landing; renderer emits no events');
+ // A hostile shot emits its sound once and only one modern impact, even on an invulnerable hero.
+ const priorLives=run('activePlayer.lives'), priorHits=count('common.projectile-impact');
+ for(const invulnerability of [0,1]){
+   run(`clearFeedback();activePlayer.invulnerabilityTime=${invulnerability};projectiles=[{positionX:activePlayer.positionX+2,positionY:activePlayer.positionY+2,width:8,height:8,velocityX:0,velocityY:0,life:1,damage:.5,hostile:true,sourceId:'alien',color:ATTACK_COLORS.alien}];updateGame(0)`);
+   assert.equal(run('feedbackEffects.filter(e=>e.effect==="impact").length'),1);
+   assert.equal(run('activePlayer.lives'),priorLives-.5);
+ }
+ assert.equal(count('common.projectile-impact')-priorHits,2);
+ run('clearFeedback();activePlayer.lives='+priorLives+';activePlayer.invulnerabilityTime=0');
+ pass('hostile projectile: one VFX per hit, unchanged damage and audio events');
+
  const beforeEnemyCounts=['enemy.windup','enemy.attack','enemy.death'].map(count);
  run('const a=enemies[0];startEnemyWindup(a,ENEMY_BEHAVIORS[a.id]);releaseEnemyAttack(a,ENEMY_BEHAVIORS[a.id]);damageEnemy(a,99);damageEnemy(a,99)');assert.deepEqual(['enemy.windup','enemy.attack','enemy.death'].map((t,i)=>count(t)-beforeEnemyCounts[i]),[1,1,1]);assert.equal(run('heartPickups.length'),1);assert.equal(run('projectiles.at(-1).sourceId'),'alien');
  run('enemies.forEach(e=>damageEnemy(e,99));');assert.equal(count('world.portal-charge'),1);

@@ -43,7 +43,7 @@ function updateFeedback(deltaTime) {
 function clearFeedback() { feedbackEffects.length = 0; }
 
 // Spawn particles for impact and damage effects.
-function spawnImpactParticles(positionX, positionY, color) {
+function spawnImpactParticles(positionX, positionY, color, visualEffect = null, visualSource = null) {
   for (let index = 0; index < 14; index++)
     particles.push({
       positionX,
@@ -52,6 +52,7 @@ function spawnImpactParticles(positionX, positionY, color) {
       velocityY: -Math.random() * 180,
       life: 0.3 + Math.random() * 0.4,
       color,
+      visualEffect, visualSource,
     });
 }
 
@@ -93,7 +94,7 @@ function damagePlayer(actorEntity, damageAmount = 0.5, effect = 'impact') {
   let validDamage = Number.isFinite(damageAmount) && damageAmount > 0 ? damageAmount : 0.5;
   actorEntity.lives = Math.max(0, actorEntity.lives - validDamage);
   actorEntity.invulnerabilityTime = 1.5;
-  spawnImpactParticles(actorEntity.positionX, actorEntity.positionY, '#ff577d');
+  spawnImpactParticles(actorEntity.positionX, actorEntity.positionY, '#ff577d', effect);
   actorEvent(actorEntity.lives === 0 ? 'hero.death' : 'hero.hurt', actorEntity, { effect }, [100, 0.25]);
   if (actorEntity.lives === 0) {
     if (partner && partner.lives > 0 && actorEntity === activePlayer) {
@@ -121,7 +122,7 @@ function damageEnemy(enemyActor, damageAmount) {
   if (!platformEnemy) enemyActor.state = 'hurt';
   enemyActor.hurtTime = 0.24;
   if (!platformEnemy) enemyActor.animationTime = 0;
-  spawnImpactParticles(enemyActor.positionX + enemyActor.width / 2, enemyActor.positionY + enemyActor.height / 2, '#ffd18c');
+  spawnImpactParticles(enemyActor.positionX + enemyActor.width / 2, enemyActor.positionY + enemyActor.height / 2, '#ffd18c', enemyActor.id === 'lord' ? null : 'impact');
   if (enemyActor.id !== 'lord') actorEvent(enemyActor.health <= 0 ? 'enemy.death' : 'enemy.hurt', enemyActor, {effect: 'impact'}, enemyActor.health <= 0 ? [260, 0.15] : null);
   if (enemyActor.health <= 0) {
     enemyActor.deathTime = 0.55;
@@ -160,7 +161,7 @@ function activateSpecialPower() {
   activePlayer.animationTime = 0;
   let isAlex = activePlayer.id === 'alex';
   showNotice(isAlex ? 'PAR LA FORCE DE TONI… EWWW 🤌 !' : 'MAIS QUEL ENFOIRÉ !');
-  spawnImpactParticles(activePlayer.positionX + activePlayer.width / 2, activePlayer.positionY + 30, isAlex ? '#ffd36a' : '#d99aff');
+  spawnImpactParticles(activePlayer.positionX + activePlayer.width / 2, activePlayer.positionY + 30, isAlex ? '#ffd36a' : '#d99aff', 'special', activePlayer.id);
   actorEvent('hero.special', activePlayer, {}, [isAlex ? 720 : 330, 0.4]);
   for (let enemyActor of enemies) {
     if (enemyActor.health <= 0) continue;

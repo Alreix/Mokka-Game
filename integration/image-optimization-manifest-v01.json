@@ -24784,6 +24784,44 @@
         1672,
         941
       ]
+    },
+    {
+      "sourcePath": "assets/effects/enemies/vr/energy-orb-v01.png",
+      "path": "assets/effects/enemies/vr/energy-orb-v01.png",
+      "pack": "enemy-vfx-v01",
+      "group": "VFX ennemis",
+      "role": "runtime",
+      "sourceWidth": 2172,
+      "sourceHeight": 241,
+      "width": 768,
+      "height": 85,
+      "frames": 6,
+      "sourceFrameWidth": 362,
+      "sourceFrameHeight": 241,
+      "frameWidth": 128,
+      "frameHeight": 85,
+      "sourceBytes": 1747516,
+      "bytes": 99020,
+      "sourceDecodedRGBABytes": 2093808,
+      "decodedRGBABytes": 261120,
+      "method": "PNG",
+      "resized": true,
+      "alpha": [
+        0,
+        253
+      ],
+      "maxPremultipliedMAE": null,
+      "maxAlphaMAE": null,
+      "logicalTest": null,
+      "reason": "Dedicated VR projectile, nearest-neighbor export",
+      "sha256": "1c858be4b13077eb144ba45b3027ec394cc4aef15f9a3b1456736ded77fc393e",
+      "sourceSha256": "b43fd123487a7108027be7ee3674f75c90675764e995f99e8032e4db199c6dc7",
+      "artBoundsAlpha16": [
+        5,
+        6,
+        126,
+        73
+      ]
     }
   ]
 }
