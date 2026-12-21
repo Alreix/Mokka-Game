@@ -531,18 +531,32 @@ function performBattleAction() {
     : `${actorEntity.id === 'alex' ? 'Alex' : 'Coline'} prépare son action.`;
 }
 
+// Offensive bounds calibrated to the visible melee sprites (62 x 80 at standing size).
+function getMeleeHitbox(actor) {
+  const isAlex = actor.id === 'alex';
+  const centerX = actor.positionX + actor.width / 2;
+  const scaleY = (actor.height + 8) / 80;
+  const reach = (actor.width + 20) * (isAlex ? 65 : 90) / 190;
+  const top = isAlex ? 4 : 24;
+  const bottom = isAlex ? 39 : 47;
+  return {
+    positionX: actor.direction < 0 ? centerX - reach : centerX,
+    positionY: actor.positionY - 8 + top * scaleY,
+    width: reach,
+    height: (bottom - top) * scaleY,
+  };
+}
+
 function applyMeleeAttack() {
   if (activePlayer.state !== 'melee' || activePlayer.attack > 0.28 || activePlayer.attack < 0.12) return;
   if (!Array.isArray(activePlayer.meleeHitIds)) activePlayer.meleeHitIds = [];
+  const hitbox = getMeleeHitbox(activePlayer);
+  const playerCenterX = activePlayer.positionX + activePlayer.width / 2;
   for (let enemyActor of enemies) {
     if (enemyActor.health <= 0 || activePlayer.meleeHitIds.includes(enemyActor)) continue;
-    let enemyCenterX = enemyActor.positionX + enemyActor.width / 2;
-    let playerCenterX = activePlayer.positionX + activePlayer.width / 2;
-    let horizontalDistance = enemyCenterX - playerCenterX;
-    let isInFront = activePlayer.direction > 0 ? horizontalDistance >= -10 : horizontalDistance <= 10;
-    let isWithinHorizontalRange = Math.abs(horizontalDistance) <= 110;
-    let verticalDistance = enemyActor.positionY + enemyActor.height / 2 - (activePlayer.positionY + activePlayer.height / 2);
-    if (!isInFront || !isWithinHorizontalRange || Math.abs(verticalDistance) > 100) continue;
+    const enemyCenterX = enemyActor.positionX + enemyActor.width / 2;
+    if ((enemyCenterX - playerCenterX) * activePlayer.direction < 0) continue;
+    if (!rectanglesOverlap(hitbox, enemyActor)) continue;
     activePlayer.meleeHitIds.push(enemyActor);
     damageEnemy(enemyActor, 2);
   }
@@ -634,7 +648,6 @@ function updateGame(deltaTime) {
     actorEntity.attack = Math.max(0, actorEntity.attack - deltaTime);
     actorEntity.animationTime += deltaTime;
   }
-  applyMeleeAttack();
   let wantsCrouch = heldKeys.has('s') || heldKeys.has('arrowdown');
   if (wantsCrouch && activePlayer.isGrounded && !activePlayer.isCrouching) {
     activePlayer.positionY += activePlayer.standingHeight - activePlayer.crouchingHeight;
@@ -650,6 +663,7 @@ function updateGame(deltaTime) {
     (heldKeys.has('arrowleft') || heldKeys.has('q') ? 1 : 0);
   activePlayer.velocityX = movementDirection * 250;
   if (activePlayer.velocityX) activePlayer.direction = Math.sign(activePlayer.velocityX);
+  applyMeleeAttack();
   if ((pressedKeys.has(' ') || pressedKeys.has('arrowup') || pressedKeys.has('z')) && activePlayer.jumpsRemaining > 0) {
     let isDoubleJump = activePlayer.jumpsRemaining === 1;
     activePlayer.jumpsRemaining--;
