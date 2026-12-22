@@ -331,10 +331,27 @@ function drawHearts(actorEntity, positionX, positionY) {
   }
 }
 
+// Shared Italian hand gesture: two oscillations around the wrist.
+function drawAlexWristGesture(x,y,heroHeight,progress,direction=1) {
+  const spec=mokkaGraphics()?.getPowerEffect('alex','release');
+  if(!spec || progress<0 || progress>=1) return false;
+  const h=heroHeight*(spec.recommendedHeightRelativeToHero || 1.28);
+  context.save();
+  context.translate(x,y);
+  if(direction<0) context.scale(-1,1);
+  context.rotate(-Math.PI/6*Math.cos(4*Math.PI*progress));
+  const drawn=mokkaFrame(spec,0.201,0,0,h*spec.frameWidth/spec.frameHeight,h,[0.25,0.88],1,false);
+  context.restore();
+  return drawn;
+}
+
 // Draw an actor using actorEntity loaded sprite or the fallback shape.
 function drawActor(actorEntity) {
   if (actorEntity.lives <= 0 && actorEntity.state !== 'death') return;
   if (actorEntity.lives > 0 && actorEntity.invulnerabilityTime > 0 && Math.floor(gameTime * 12) % 2) return;
+  drawActorBody(actorEntity);
+}
+function drawActorBody(actorEntity) {
   if(actorEntity.state==='special' && actorEntity.attack>0)
     mokkaPower(actorEntity,actorEntity.positionX,actorEntity.positionY,actorEntity.width,actorEntity.height,'aura',actorEntity.animationTime,actorEntity.direction);
   let animation = actorEntity.isCrouching ? 'crouch' : actorEntity.state;
@@ -653,16 +670,7 @@ function renderBossBattle() {
       ? 0.6-battleState.phaseRemaining
       : 0.6+payload.duration/2-battleState.phaseRemaining;
     if(elapsed>=0 && elapsed<1.2){
-      const spec=mokkaGraphics()?.getPowerEffect('alex','release');
-      if(spec){
-        const h=127*(spec.recommendedHeightRelativeToHero || 1.28);
-        const angle=-Math.PI/6*Math.cos(4*Math.PI*elapsed/1.2);
-        context.save();
-        context.translate(175,305);
-        context.rotate(angle);
-        mokkaFrame(spec,0.201,0,0,h*spec.frameWidth/spec.frameHeight,h,[0.25,0.88],1,false);
-        context.restore();
-      }
+      drawAlexWristGesture(175,305,127,elapsed/1.2);
     }
   }
   if(payload?.actionIndex===1 && battleState.phase==='playerRecovery'){
@@ -1133,6 +1141,14 @@ function renderGame() {
   mokkaFeedback(false);
   context.restore();
   if(layersReady) mokkaLayer(layers[4]);
+  // Render the gesture above foreground scenery, independently of attack state and blink.
+  if (mode === 'play' && activePlayer?.id === 'alex' && activePlayer.lives > 0) {
+    const elapsed = 20 - activePlayer.cooldown;
+    if (elapsed >= 0 && elapsed < 1.2) {
+      drawAlexWristGesture(activePlayer.positionX - cameraOffset + activePlayer.width * (activePlayer.direction < 0 ? .25 : .75),
+        activePlayer.positionY + activePlayer.height * .72, activePlayer.height * 1.35, elapsed / 1.2, activePlayer.direction);
+    }
+  }
   if (activePlayer) {
     drawRectangle(0, 0, VIEWPORT_WIDTH, 66, '#1b142c');
     mokkaPanel('hud/hud-panel',0,0,VIEWPORT_WIDTH,66);

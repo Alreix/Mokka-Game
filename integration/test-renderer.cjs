@@ -133,6 +133,17 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
   }
   run('projectiles=[]');
   run("activePlayer.state='special';activePlayer.attack=.5;cameraOffset=0");render();assert(has('/effects/powers/'));
+  // Exercise the real E input and simulation, including state changes and blink.
+  if(run("activePlayer.id==='alex'")) for(const direction of [1,-1]) {
+    run(`activePlayer.cooldown=0;activePlayer.attack=0;activePlayer.direction=${direction};activePlayer.positionX=300;activePlayer.invulnerabilityTime=1.5;pressedKeys.clear();pressedKeys.add('e');updateGame(0);pressedKeys.clear();`);
+    render();assert(has('/powers/alex/release.png'));assert(rotations.some(r=>Math.abs(r+Math.PI/6)<.004));
+    run('for(let i=0;i<6;i++)updateGame(.05);activePlayer.state="jump";');
+    render();assert(has('/powers/alex/release.png'));assert(rotations.some(r=>Math.abs(r-Math.PI/6)<.004));
+    run('for(let i=0;i<8;i++)updateGame(.05);');
+    render();assert(has('/powers/alex/release.png'));assert.equal(run('activePlayer.attack'),0);
+    run('for(let i=0;i<12;i++)updateGame(.05);');
+    render();assert(!has('/powers/alex/release.png'));
+  }
   for(const id of [['alien','mower','drone'],['vacuum','toaster','fridge'],['zombie','scooter','vr'],['hacker','printer','toilet']][i]){
     run('cameraOffset=0;projectiles=[];enemies.forEach(e=>e.health=0);{const e=enemies.find(e=>e.id==='+JSON.stringify(id)+');e.health=e.maxHealth;e.positionX=350;e.attackTargetX=450;e.attackTargetY=350;e.attackTargetFeet=460;releaseEnemyAttack(e,ENEMY_BEHAVIORS[e.id]);}');render();
     if(id==='vr') {
@@ -180,6 +191,12 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
  assert(texts.includes('Pouvoir : annule la riposte'));
  run('let savedHero=activePlayer;activePlayer=partner;partner=savedHero');render();assert(texts.includes('Pouvoir : brise le bouclier'));
  run('partner=activePlayer;activePlayer=savedHero');render();
+ // Isolated impact checks, including shielded Alex and unchanged normal attacks.
+ for(const [hero,action,shield,expected] of [['alex',1,false,7],['alex',1,true,4],['coline',1,false,6],['coline',1,true,6],['alex',0,false,5],['coline',0,false,4],['alex',0,true,2]]) {
+   const damage=run(`(()=>{const a=activePlayer.id===${JSON.stringify(hero)}?activePlayer:partner;const b=enemies[0];b.health=100;bossShieldActive=${shield};battleState.shieldHits=0;battleState.payload={actor:a,actionIndex:${action}};applyBattleActionImpact();return 100-b.health})()`);
+   assert.equal(damage,expected,hero+' action '+action+' shield '+shield);
+ }
+ run('startLevel(4)');await gfx.prepareLevel(4);
  // The hand oscillates about a fixed wrist across the impact transition.
  run('battleState.resolving=true;battleState.phase="playerWindup";battleState.payload={actor:activePlayer.id==="alex"?activePlayer:partner,actionIndex:1,duration:2}');
  for(const [phase,remaining,angle] of [['playerWindup',.7,null],['playerWindup',.6,-Math.PI/6],['playerWindup',.3,Math.PI/6],['playerWindup',0,-Math.PI/6],['playerRecovery',.7,Math.PI/6],['playerRecovery',.41,-Math.PI/6],['playerRecovery',.3,null]]){
