@@ -180,19 +180,29 @@ function mokkaHazard(h,active,warning) {
   context.restore();
   return drawn;
 }
+// Keep the portal's source aspect ratio, height and ground contact. Anchor the
+// right edge to the original exit so wider artwork stays inside the world.
+function mokkaPortalImage(path, crop = true) {
+  const image = mokkaGraphics()?.getImage(path);
+  if (!mokkaReady(image)) return false;
+  const box = crop && MOKKA_RENDER_BOUNDS[path];
+  const valid = box && box[2] <= image.naturalWidth && box[3] <= image.naturalHeight;
+  const width = 110 * (valid ? (box[2]-box[0])/(box[3]-box[1]) : image.naturalWidth/image.naturalHeight);
+  return mokkaImage(path, worldWidth-25-width, 350, width, 110, crop);
+}
 function mokkaPortal() {
   const open=!enemies.some(e=>e.health>0);
   const frame=Math.floor(levelElapsed*5)%2;
   const charging=typeof feedbackEffects!=='undefined' && feedbackEffects.some(e=>e.effect==='portal-charge');
   const chargeNames=['02-charging.png','portal-charging-v01.png','portal-charging-v01.png',null];
-  if(open && charging && chargeNames[currentLevelIndex] && mokkaImage('assets/levels/'+(currentLevelIndex+1)+'/portal/'+chargeNames[currentLevelIndex],worldWidth-80,350,55,110,false)) return true;
+  if(open && charging && chargeNames[currentLevelIndex] && mokkaPortalImage('assets/levels/'+(currentLevelIndex+1)+'/portal/'+chargeNames[currentLevelIndex],false)) return true;
   const names=[
     ['01-inactive.png','03-active-a.png','04-active-b.png'],
     ['portal-inactive-v01.png','portal-open-01-v01.png','portal-open-02-v01.png'],
     ['portal-inactive-v01.png','portal-open-01-v01.png','portal-open-02-v01.png'],
     ['portal-inactive-v01.png','portal-active-v01.png','portal-active-v01.png']
   ][currentLevelIndex];
-  return names && mokkaImage('assets/levels/'+(currentLevelIndex+1)+'/portal/'+names[open?1+frame:0],worldWidth-80,350,55,110);
+  return names && mokkaPortalImage('assets/levels/'+(currentLevelIndex+1)+'/portal/'+names[open?1+frame:0]);
 }
 // Discrete presentation events are advanced by game.js, not by drawing.
 function mokkaParticleFallback(particle) {

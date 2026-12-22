@@ -74,7 +74,7 @@ const MOKKA_AUDIO_CATALOGUE = {
     },
     "level5": {
       "path": "assets/audio/music/level5.ogg",
-      "gain": 0.32,
+      "gain": 0.80,
       "loop": true
     },
     "ending": {

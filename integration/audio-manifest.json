@@ -64,7 +64,7 @@
       "description": "Lord Moka — Le dernier assaut : orchestral hybride, tension, thème héroïque et climax",
       "duration": 73.846145,
       "loop": true,
-      "gain": 0.32,
+      "gain": 0.80,
       "hook": "audio.js playMusic(\"level5\")",
       "sampleRate": 44100,
       "channels": 2,

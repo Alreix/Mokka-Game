@@ -58,6 +58,17 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
   assert(texts.some(s=>s.includes('Pouvoir')));assert(texts.some(s=>s.startsWith('Ennemis restants : ')));
   assert(draws.findIndex(d=>d[0].includes('/layers/05-'))>draws.findIndex(d=>d[0].includes('/sprites/')));
   run('cameraOffset=2540;enemies.forEach(e=>e.health=0)');render();assert(has('/portal/'));assert(texts.includes('SORTIE'));assert(texts.includes('Portail ouvert !'));
+  function assertPortalRatio(){
+    const d=draws.find(d=>d[0].includes('/portal/')&&!d[0].includes('checkpoint'));
+    assert(d,'portal drawn');
+    const [x,y,w,h]=d.slice(-4), [sw,sh]=d.length===9?d.slice(3,5):actual[d[0]];
+    assert(Math.abs(w/h-sw/sh)<1e-9,'portal aspect ratio '+d[0]);
+    assert.equal(h,110);assert.equal(y,350);assert(Math.abs(x+w-run('worldWidth-25'))<1e-9);
+  }
+  assertPortalRatio();
+  run('levelElapsed+=0.2');render();assertPortalRatio();
+  run('enemies[0].health=1');render();assertPortalRatio();
+  run('enemies[0].health=0');render();assertPortalRatio();
   assert(draws.some(d=>d[0].includes('/layers/02-')&&d[1]===635));
   run('cameraOffset=levelHazards[currentLevelIndex][0].positionX-200;levelElapsed=levelHazards[currentLevelIndex][0].period-0.1-levelHazards[currentLevelIndex][0].offset');render();
   assert(draws.some(d=>d[0].includes('/hazards/')||d[0].includes('hacker-glitch-column')));
