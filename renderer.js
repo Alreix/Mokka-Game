@@ -125,7 +125,13 @@ function mokkaEnemyFX(actor, warning = false) {
 function mokkaProjectile(projectile) {
   // Current dev carries hostile + unique ATTACK_COLORS, not an owner ID.
   // Prefer future explicit metadata; only infer from an unambiguous exact match.
-  if(!projectile.hostile) return false;
+  if(!projectile.hostile) {
+    const spec=mokkaGraphics()?.getHeroProjectile(projectile.sourceId);
+    if(!spec) return false;
+    const w=projectile.width*1.6, h=w*spec.frameHeight/spec.frameWidth;
+    return mokkaFrame(spec,gameTime,projectile.positionX+projectile.width/2,
+      projectile.positionY+projectile.height/2,w,h,[.5,.5],projectile.velocityX<0?-1:1,true);
+  }
   const ids=Object.keys(ATTACK_COLORS).filter(id=>ATTACK_COLORS[id]===projectile.color);
   const id=projectile.sourceId || (ids.length===1?ids[0]:null);
   const spec=id&&mokkaGraphics()?.getEnemyEffect(id);

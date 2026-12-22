@@ -24822,6 +24822,70 @@
         126,
         73
       ]
+    },
+    {
+      "path": "assets/effects/projectiles/alex-projectile.png",
+      "sourcePath": "assets/effects/projectiles/alex-projectile.png",
+      "role": "runtime",
+      "width": 128,
+      "height": 24,
+      "frames": 4,
+      "frameWidth": 32,
+      "frameHeight": 24,
+      "decodedRGBABytes": 12288,
+      "pack": "hero-projectiles-v01",
+      "group": "VFX héros",
+      "sourceWidth": 128,
+      "sourceHeight": 24,
+      "sourceFrameWidth": 32,
+      "sourceFrameHeight": 24,
+      "sourceBytes": 1184,
+      "bytes": 1184,
+      "sourceDecodedRGBABytes": 12288,
+      "method": "PNG",
+      "resized": false,
+      "alpha": [
+        0,
+        255
+      ],
+      "maxPremultipliedMAE": 0,
+      "maxAlphaMAE": 0,
+      "logicalTest": null,
+      "reason": "Sprite original validé",
+      "sha256": "948a98359970b461d901bcab2121e6bfca6fa5d73494a44963efd8ff6a6371b6",
+      "sourceSha256": "948a98359970b461d901bcab2121e6bfca6fa5d73494a44963efd8ff6a6371b6"
+    },
+    {
+      "path": "assets/effects/projectiles/coline-projectile.png",
+      "sourcePath": "assets/effects/projectiles/coline-projectile.png",
+      "role": "runtime",
+      "width": 128,
+      "height": 24,
+      "frames": 4,
+      "frameWidth": 32,
+      "frameHeight": 24,
+      "decodedRGBABytes": 12288,
+      "pack": "hero-projectiles-v01",
+      "group": "VFX héros",
+      "sourceWidth": 128,
+      "sourceHeight": 24,
+      "sourceFrameWidth": 32,
+      "sourceFrameHeight": 24,
+      "sourceBytes": 585,
+      "bytes": 585,
+      "sourceDecodedRGBABytes": 12288,
+      "method": "PNG",
+      "resized": false,
+      "alpha": [
+        0,
+        255
+      ],
+      "maxPremultipliedMAE": 0,
+      "maxAlphaMAE": 0,
+      "logicalTest": null,
+      "reason": "Sprite original validé",
+      "sha256": "37bbeab78660a64ba8582422291c0a19112c6b12951fba02822c24727dca65c3",
+      "sourceSha256": "37bbeab78660a64ba8582422291c0a19112c6b12951fba02822c24727dca65c3"
     }
   ]
 }

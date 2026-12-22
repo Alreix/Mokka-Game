@@ -2566,5 +2566,13 @@
   "assets/effects/enemies/vr/energy-orb-v01.png": [
     768,
     85
+  ],
+  "assets/effects/projectiles/alex-projectile.png": [
+    128,
+    24
+  ],
+  "assets/effects/projectiles/coline-projectile.png": [
+    128,
+    24
   ]
 }

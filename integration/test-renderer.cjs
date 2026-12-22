@@ -109,6 +109,17 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
   reset();run('{const original=mokkaImage;try{mokkaImage=()=>false;drawLevelHazards()}finally{mokkaImage=original}}');
   assert(fills.length>0,'missing hazard fallback');
   if(i===3){run('platforms[2].warning=true;platforms[2].disabled=true;cameraOffset=500');render()}
+  // Hero projectile uses exactly one animated sprite, without changing simulation.
+  for(const direction of [1,-1]) {
+    run(`projectiles=[];cameraOffset=0;activePlayer.positionX=300;activePlayer.direction=${direction};fireProjectile(activePlayer,false,520,'#ffca73');`);
+    render();
+    const hero=run('activePlayer.id'), shot=JSON.parse(run('JSON.stringify(projectiles[0])'));
+    const images=draws.filter(d=>d[0]===`assets/effects/projectiles/${hero}-projectile.png`);
+    assert.equal(images.length,1);assert.equal(images[0][3],32);assert.equal(images[0][4],24);
+    assert.equal(shot.width,12);assert.equal(shot.height,9);assert.equal(shot.velocityX,520*direction);
+    assert(!fills.some(f=>f[0]===shot.positionX&&f[1]===shot.positionY&&f[2]===shot.width&&f[3]===shot.height&&f[4]===shot.color));
+  }
+  run('projectiles=[]');
   run("activePlayer.state='special';activePlayer.attack=.5;cameraOffset=0");render();assert(has('/effects/powers/'));
   for(const id of [['alien','mower','drone'],['vacuum','toaster','fridge'],['zombie','scooter','vr'],['hacker','printer','toilet']][i]){
     run('cameraOffset=0;projectiles=[];enemies.forEach(e=>e.health=0);{const e=enemies.find(e=>e.id==='+JSON.stringify(id)+');e.health=e.maxHealth;e.positionX=350;e.attackTargetX=450;e.attackTargetY=350;e.attackTargetFeet=460;releaseEnemyAttack(e,ENEMY_BEHAVIORS[e.id]);}');render();

@@ -10155,9 +10155,55 @@
       "sha256": "eb1167e610a38333f362e441e25ef0f29b76f38323914caa8d71568270eb7fc5",
       "role": "runtime",
       "decodedRGBABytes": 6293408
+    },
+    {
+      "path": "assets/effects/projectiles/alex-projectile.png",
+      "sourcePath": "assets/effects/projectiles/alex-projectile.png",
+      "size": 1184,
+      "width": 128,
+      "height": 24,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "948a98359970b461d901bcab2121e6bfca6fa5d73494a44963efd8ff6a6371b6",
+      "role": "runtime",
+      "decodedRGBABytes": 12288
+    },
+    {
+      "path": "assets/effects/projectiles/coline-projectile.png",
+      "sourcePath": "assets/effects/projectiles/coline-projectile.png",
+      "size": 585,
+      "width": 128,
+      "height": 24,
+      "alpha": [
+        0,
+        255
+      ],
+      "sha256": "37bbeab78660a64ba8582422291c0a19112c6b12951fba02822c24727dca65c3",
+      "role": "runtime",
+      "decodedRGBABytes": 12288
     }
   ],
   "compatibility": "105 chemins PNG des sprites inchangés. Ressources modulaires WebP optionnelles ; utiliser les nouveaux chemins. Moka petit seulement pour compatibilité historique, pas de spawn. Ne pas précharger tous les fichiers.",
   "imageOptimizationRevision": "v01-2026-12-21",
-  "imageOptimizationManifest": "integration/image-optimization-manifest-v01.json"
+  "imageOptimizationManifest": "integration/image-optimization-manifest-v01.json",
+  "heroProjectiles": {
+    "alex": {
+      "path": "assets/effects/projectiles/alex-projectile.png",
+      "frames": 4,
+      "fps": 12,
+      "frameWidth": 32,
+      "frameHeight": 24,
+      "loop": true
+    },
+    "coline": {
+      "path": "assets/effects/projectiles/coline-projectile.png",
+      "frames": 4,
+      "fps": 12,
+      "frameWidth": 32,
+      "frameHeight": 24,
+      "loop": true
+    }
+  }
 }
