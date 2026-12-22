@@ -47,7 +47,7 @@ function showLevelIntro(index) {
   let levelDefinition = levels[index];
   showMessageScreen(
     `${index + 1} — ${levelDefinition[0]}`,
-    `${index === 4 ? 'Alex et Coline' : levelDefinition[1] === 'alex' ? 'Alex' : 'Coline'}, à toi de jouer !\n${levelDefinition[3]}`,
+    `${index === 4 ? 'Alex et Coline' : levelDefinition[1] === 'alex' ? 'Alex' : 'Coline'}, à toi de jouer !\n${levelDefinition[3]}${index < 4 ? '\nÉlimine tous les ennemis pour ouvrir le portail de sortie.' : ''}`,
     [['C’est parti !', () => requestLevelStart(index)]],
     'level-intro',
   );

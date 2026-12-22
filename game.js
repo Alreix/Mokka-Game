@@ -805,7 +805,8 @@ function updateGame(deltaTime) {
   if (mode !== 'play') return;
   if (activePlayer.positionX > worldWidth - 110) {
     if (enemies.some((enemyActor) => enemyActor.health > 0)) {
-      showNotice('Il reste des ennemis à neutraliser !');
+      const remaining = enemies.filter((enemyActor) => enemyActor.health > 0).length;
+      showNotice(`Portail verrouillé : ${remaining} ennemi${remaining > 1 ? 's' : ''} à neutraliser !`);
       activePlayer.positionX = worldWidth - 120;
     } else {
       emitGameEvent('world.portal-enter');

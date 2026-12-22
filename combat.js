@@ -147,7 +147,7 @@ function damageEnemy(enemyActor, damageAmount) {
     if (enemyActor.id === 'lord' && mode !== 'battle') playSound(260, 0.15);
     else if (enemyActor.id !== 'lord' && mode === 'play' && !enemies.some(actor => actor.health > 0)) {
       emitGameEvent('world.portal-charge', {effect: 'portal-charge', x: worldWidth - 52, y: 405});
-      showNotice('Tous les ennemis sont neutralisés : sortie ouverte !');
+      showNotice('Tous les ennemis sont neutralisés : portail ouvert !');
     }
   }
 }

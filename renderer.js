@@ -1127,7 +1127,8 @@ function renderGame() {
       drawText(`${partner.id.toUpperCase()}`, 735, 49, 16, '#fff', 78);
       drawHearts(partner, 825, 49);
     } else {
-      drawText(`Ennemis à zigouiller : ${enemies.filter((enemyActor) => enemyActor.health > 0).length}`, 700, 49, 16, '#fff', 242);
+      const remaining = enemies.filter((enemyActor) => enemyActor.health > 0).length;
+      drawText(remaining ? `Ennemis restants : ${remaining}` : 'Portail ouvert !', 700, 49, 16, remaining ? '#fff' : '#9ff0bb', 242);
     }
     if (gameTime < noticeUntil) {
       drawRectangle(60, 77, 840, 38, '#20152ee8');

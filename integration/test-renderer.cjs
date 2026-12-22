@@ -55,9 +55,9 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
   assert(has('/platforms/'));assert(has('/heart-full')&&has('/heart-empty'));assert(rects.some(a=>a[2]===8&&a[3]===16),'half heart clip');
   const pickup=gfx.getPickup().src;assert(draws.some(d=>d[0]===pickup));
   assert(texts.some(s=>s.includes('1/5')||s.includes('2/5')||s.includes('3/5')||s.includes('4/5')));
-  assert(texts.some(s=>s.includes('Pouvoir')));
+  assert(texts.some(s=>s.includes('Pouvoir')));assert(texts.some(s=>s.startsWith('Ennemis restants : ')));
   assert(draws.findIndex(d=>d[0].includes('/layers/05-'))>draws.findIndex(d=>d[0].includes('/sprites/')));
-  run('cameraOffset=2540;enemies.forEach(e=>e.health=0)');render();assert(has('/portal/'));assert(texts.includes('SORTIE'));
+  run('cameraOffset=2540;enemies.forEach(e=>e.health=0)');render();assert(has('/portal/'));assert(texts.includes('SORTIE'));assert(texts.includes('Portail ouvert !'));
   assert(draws.some(d=>d[0].includes('/layers/02-')&&d[1]===635));
   run('cameraOffset=levelHazards[currentLevelIndex][0].positionX-200;levelElapsed=levelHazards[currentLevelIndex][0].period-0.1-levelHazards[currentLevelIndex][0].offset');render();
   assert(draws.some(d=>d[0].includes('/hazards/')||d[0].includes('hacker-glitch-column')));

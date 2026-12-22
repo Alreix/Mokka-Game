@@ -81,6 +81,7 @@ pass('menu, unchanged original cover, valid disabled state, saved-level callback
 for(let i=0;i<5;i++){
   run('showLevelIntro('+i+')'); assert(hasClass('message-screen--level-intro'));
   assert.equal(saved.get('moka-level'),String(i)); assert.equal(run('mode'),'transition');
+  assert.equal(all(e=>e.tag==='p')[0].textContent.includes('Élimine tous les ennemis pour ouvrir le portail de sortie.'), i < 4);
 }
 run("showMessageScreen('Chargement…','Préparation du niveau.',[['Menu',menu]],'loading')");
 assert(hasClass('message-screen--loading'));assert.equal(all(e=>e.tag==='p')[0].attributes.role,'status');
