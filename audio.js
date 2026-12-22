@@ -875,6 +875,18 @@ const MOKKA_AUDIO = (() => {
     return true;
   }
 
+  // The cinematic timeline is authoritative, even without playable audio.
+  // Correct substantial drift only; avoid seeking on every rendered frame.
+  function syncCutsceneMusic(name, seconds) {
+    if (!name.startsWith('cutscene-') || music?.name !== name || paused ||
+        !Number.isFinite(seconds) || seconds < 0) return;
+    const media = music.media;
+    if (!media || !music.started || music.pending || media.paused || media.ended || media.seeking) return;
+    if (!Number.isFinite(media.duration) || seconds >= media.duration ||
+        !Number.isFinite(media.currentTime) || Math.abs(media.currentTime - seconds) <= .35) return;
+    try { media.currentTime = seconds; } catch { /* unavailable seek: keep the film running */ }
+  }
+
   // SFX have a fixed-size active set; no sound queue can build up behind autoplay or old scenes.
   function stopVoice(voice) {
     if (!active.delete(voice)) return;
@@ -1038,7 +1050,7 @@ const MOKKA_AUDIO = (() => {
       voices:active.size, maxVoices, active:[...active].map(v=>({key:v.key,sourceKey:v.sourceKey,state:v.state,priority:v.priority})),
       failedPaths:[...failed]};
   }
-  return Object.freeze({playMusic, stopMusic, playEvent, legacySound, cancelEvent, setScene,
+  return Object.freeze({playMusic, stopMusic, syncCutsceneMusic, playEvent, legacySound, cancelEvent, setScene,
     suspend, resume, setVolume, setMuted, stats, mapEvent, getAudioContext:context,
     clearMissingFiles:() => failed.clear()});
 })();

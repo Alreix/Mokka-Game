@@ -23,12 +23,12 @@ const doc={currentScript:{src:pathToFileURL(path.join(root,'cutscenes.js')).href
 const window={addEventListener(k,f){if(!listeners.has(k))listeners.set(k,new Set());listeners.get(k).add(f)},removeEventListener(k,f){listeners.get(k)?.delete(f)}};
 const boot=()=>{
  const realm=vm.createContext({document:doc,window,Image:Img,URL,HTMLButtonElement:El,matchMedia:()=>({matches:false}),console,
- requestAnimationFrame:f=>{callbacks.set(++id,f);return id},cancelAnimationFrame:i=>callbacks.delete(i),
+ performance:{now:()=>now},requestAnimationFrame:f=>{callbacks.set(++id,f);return id},cancelAnimationFrame:i=>callbacks.delete(i),
  setTimeout:(f,ms)=>{timers.set(++id,f);return id},clearTimeout:i=>timers.delete(i)});
  vm.runInContext(fs.readFileSync(path.join(root,'cutscenes.js'),'utf8'),realm);return realm.MOKKA_CUTSCENES;
 };
 const flush=async()=>{for(let i=0;i<8;i++)await Promise.resolve()};
-const tick=()=>{now+=100;const q=[...callbacks.values()];callbacks.clear();q.forEach(f=>f(now))};
+const tick=(ms=100)=>{now+=ms;const q=[...callbacks.values()];callbacks.clear();q.forEach(f=>f(now))};
 (async()=>{
  const cine=boot();
  for(const [kind,duration] of [['intro',60],['outro',60],['post',14]]){
@@ -44,6 +44,16 @@ const tick=()=>{now+=100;const q=[...callbacks.values()];callbacks.clear();q.for
   assert.equal(finished,1);assert.deepEqual(cues,Array.from(cine.cues[kind],x=>x[1]));assert.equal(host.children.length,0);
   h.cleanup();assert.equal(callbacks.size,0);assert.equal(timers.size,0);
   console.log('PASS',kind,duration+'s: images, frames, full timeline, cues, pause/resume and cleanup');
+ }
+ // Real elapsed time, not the number of frames, controls all three films.
+ for(const [kind,duration] of [['intro',60],['outro',60],['post',14]]){
+  const host=new El('section');let ends=0;const times=[],effects=[];
+  cine.mount(host,kind,()=>ends++,{sync:t=>times.push(t),cue:e=>effects.push(e)});await flush();
+  tick(8460);assert(Math.abs(times.at(-1)-8.46)<.00001);assert.equal(effects.length,0);
+  const pause=host.children[1].children[1];pause.click();tick(5000);pause.click();tick(200);
+  assert(Math.abs(times.at(-1)-8.66)<.00001);
+  tick(Math.ceil((duration-8.66)*1000)+1);assert.equal(ends,1);assert.equal(callbacks.size,0);
+  console.log('PASS',kind,'real-time stalls, pause exclusion and no stale cue burst');
  }
  const host=new El('section');let ends=0;cine.mount(host,'intro',()=>ends++);await flush();
  host.children[1].children[2].click();assert.equal(ends,1);assert.equal(callbacks.size,0);

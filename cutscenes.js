@@ -433,11 +433,12 @@
     if(ctx)rect(ctx,0,0,W,H,'#100b19');
     let elapsed=0, cueIndex=0, last=null, raf=0, loading=true, paused=false, disposed=false, oldCopy='';
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const stop=()=>{if(disposed)return;disposed=true;cancelAnimationFrame(raf);window.removeEventListener('keydown',key,true);window.removeEventListener('blur',blur);canvas.remove();bar.remove();host.classList.remove('mokka-film');if(paused)controls.resume?.();};
+    const stop=()=>{if(disposed)return;disposed=true;clearTimeout(loadTimer);cancelAnimationFrame(raf);window.removeEventListener('keydown',key,true);window.removeEventListener('blur',blur);canvas.remove();bar.remove();host.classList.remove('mokka-film');if(paused)controls.resume?.();};
     const finish=()=>{if(disposed)return;stop();onFinish();};
     function toggle(){
       if(disposed||loading)return;
-      paused=!paused;last=null;pause.textContent=paused?'Reprendre':'Pause';
+      if(!paused&&last!==null)elapsed+=Math.max(0,(performance.now()-last)/1000);
+      paused=!paused;last=paused?null:performance.now();pause.textContent=paused?'Reprendre':'Pause';
       if(paused){cancelAnimationFrame(raf);controls.pause?.();}
       else{controls.resume?.();raf=requestAnimationFrame(tick);}
     }
@@ -450,12 +451,14 @@
     function blur(){if(!paused&&!loading)toggle();}
     function tick(now){
       if(disposed||paused)return;
-      if(last!==null)elapsed+=Math.min(.10,(now-last)/1000);
+      if(last!==null)elapsed+=Math.max(0,(now-last)/1000);
       last=now;
       if(elapsed>=durationFor(kind)){finish();return;}
+      controls.sync?.(elapsed);
       while(cueIndex<cues[kind].length&&cues[kind][cueIndex][0]<=elapsed+.00001){
-        const [,event]=cues[kind][cueIndex++];
-        controls.cue?.(event);
+        const [at,event]=cues[kind][cueIndex++];
+        // Do not burst obsolete effects after a stalled frame.
+        if(elapsed-at<=.25)controls.cue?.(event);
       }
       paint(ctx,kind,elapsed,{reduced});
       const {copy}=sample(kind,elapsed);if(copy!==oldCopy){oldCopy=copy;status.textContent=copy;}
@@ -470,7 +473,7 @@
       clearTimeout(loadTimer);
       if(disposed)return;
       if(!ok||!ctx){console.warn('Mokka cutscene assets could not be loaded:',kind);finish();return;}
-      loading=false;pause.disabled=false;controls.start?.();raf=requestAnimationFrame(tick);
+      loading=false;pause.disabled=false;last=performance.now();controls.start?.();raf=requestAnimationFrame(tick);
     });
     return {cleanup(){clearTimeout(loadTimer);stop();}};
   }

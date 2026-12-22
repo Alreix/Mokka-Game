@@ -492,6 +492,7 @@ function showAnimatedCutscene(kind, next) {
   try {
     handle = film.mount(overlay, kind, finish, {
       start: () => playMusic('cutscene-' + kind),
+      sync: seconds => globalThis.MOKKA_AUDIO?.syncCutsceneMusic?.('cutscene-' + kind, seconds),
       pause: suspendAudio,
       resume: resumeAudio,
       cue: event => emitGameEvent('cutscene.' + event),
