@@ -254,7 +254,9 @@ function battleAnimationDuration(actorEntity, state) {
   return Math.max(natural, minimum);
 }
 
-const BATTLE_MESSAGE_SECONDS = Object.freeze({ action: 2.5, special: 3.5, announcement: 3, phase: 4 });
+const BATTLE_MESSAGE_SECONDS = Object.freeze({ action: 2.5, special: 3.5, phase: 4 });
+
+const BOSS_PREPARATION_SECONDS = 1.8;
 
 const bossPhaseAttacks = [
   { basic: 'Coup de patte royal', special: 'Laser du pointeur rouge', dialogue: 'Vous osez défier votre souverain ?' },
@@ -442,7 +444,7 @@ function beginBossCounter() {
     return;
   }
   battleState.phase = 'bossAnnouncement';
-  battleState.phaseRemaining = BATTLE_MESSAGE_SECONDS.announcement;
+  battleState.phaseRemaining = BOSS_PREPARATION_SECONDS;
   battleState.message = `Lord Moka prépare ${payload.announcement.name} !`;
 }
 
