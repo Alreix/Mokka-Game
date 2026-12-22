@@ -4,14 +4,14 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),asse
 const root=path.resolve(process.argv[2]||'.'), ref=path.resolve(process.argv[3]||root);
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'integration/image-optimization-manifest-v01.json')));
 const actual=Object.fromEntries(manifest.files.filter(f=>fs.existsSync(path.join(root,f.path))).map(f=>[f.path,[f.width,f.height]]));
-const requests=[],draws=[],texts=[],rects=[],fills=[],outlines=[];let stack=0;
+const requests=[],draws=[],texts=[],rects=[],fills=[],outlines=[];let stack=0;const translations=[],rotations=[];
 class MockImage{
  constructor(){this.complete=true;this.naturalWidth=0;this.naturalHeight=0}
  set src(p){this._src=p;this.complete=false;requests.push(p);this.timer=setTimeout(()=>{this.complete=true;this.timer=null;const a=actual[p];if(a){[this.naturalWidth,this.naturalHeight]=a;this.onload?.()}else this.onerror?.()},1)}
  get src(){return this._src}
  removeAttribute(){clearTimeout(this.timer);this._src='';this.complete=true;this.naturalWidth=0;this.naturalHeight=0}
 }
-const ctx=new Proxy({save(){stack++},restore(){assert(stack>0);stack--},measureText(s){return {width:String(s).length*7}},
+const ctx=new Proxy({translate(x,y){translations.push([x,y])},rotate(a){rotations.push(a)},save(){stack++},restore(){assert(stack>0);stack--},measureText(s){return {width:String(s).length*7}},
  createLinearGradient(){return {addColorStop(){}}},rect(...a){rects.push(a)},
  fillRect(...a){fills.push([...a,this.fillStyle])},strokeRect(...a){outlines.push(a)},
  drawImage(img,...a){assert(img.naturalWidth&&img.naturalHeight,'not ready');assert(a.every(Number.isFinite),img.src+' '+a);if(a.length===8){assert(a[0]>=0&&a[1]>=0&&a[2]>0&&a[3]>0&&a[0]+a[2]<=img.naturalWidth+0.001&&a[1]+a[3]<=img.naturalHeight+0.001,'source crop '+img.src+' '+a)}draws.push([img.src,...a])},
@@ -28,7 +28,7 @@ for(const file of ['config.js','assets.js','audio.js','ui.js','entities.js','com
  run(source);
 }
 const gfx=realm.MOKKA_ASSETS;
-const reset=()=>{draws.length=0;texts.length=0;rects.length=0;fills.length=0;outlines.length=0};
+const reset=()=>{translations.length=0;rotations.length=0;draws.length=0;texts.length=0;rects.length=0;fills.length=0;outlines.length=0};
 const has=s=>draws.some(d=>d[0].includes(s));
 const snapshot=()=>run('JSON.stringify({activePlayer,partner,enemies,heartPickups,projectiles,platforms,particles,cameraOffset,levelElapsed,mode,bossPhase,bossShieldActive,battleState:battleState?{...battleState,actionRects:[]}:null})');
 function render(){const before=snapshot();reset();run('renderGame()');assert.equal(stack,0);assert.equal(snapshot(),before,'renderer mutated gameplay')}
@@ -164,6 +164,15 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
  assert(has('assets/levels/5.png'));assert(has('/sprites/lord/'));assert(has('/sprites/alex/back')&&has('/sprites/coline/back'));assert(has('/shield'));
  assert.deepEqual(JSON.parse(run('JSON.stringify(battleState.actionRects)')),[[34,427],[302,427],[34,462],[302,462]].map(([positionX,positionY])=>({positionX,positionY,width:235,height:34})));
  assert(texts.includes('LORD MOKA  Nv. 5')&&texts.includes('PROCHAINE ATTAQUE')&&texts.includes('EQUIPE'));
+ // The hand oscillates about a fixed wrist across the impact transition.
+ run('battleState.resolving=true;battleState.phase="playerWindup";battleState.payload={actor:activePlayer.id==="alex"?activePlayer:partner,actionIndex:1,duration:2}');
+ for(const [phase,remaining,angle] of [['playerWindup',.7,null],['playerWindup',.6,-Math.PI/6],['playerWindup',.3,Math.PI/6],['playerWindup',0,-Math.PI/6],['playerRecovery',.7,Math.PI/6],['playerRecovery',.41,-Math.PI/6],['playerRecovery',.3,null]]){
+   run('battleState.phase='+JSON.stringify(phase)+';battleState.phaseRemaining='+remaining);render();
+   const release=draws.filter(d=>d[0]==='assets/effects/powers/alex/release.png');
+   assert.equal(release.length,angle===null?0:1);
+   if(angle!==null){assert.equal(release[0][1],800);assert(translations.some(t=>t[0]===175&&t[1]===305));assert(rotations.some(r=>Math.abs(r-angle)<.004));}
+ }
+ run('battleState.payload.actor=activePlayer.id==="coline"?activePlayer:partner;battleState.phaseRemaining=.95');render();assert(!has('/powers/alex/release.png'));
  for(const attack of Object.keys(gfx.bossManifest.attacks)){
    run('battleState.resolving=true;battleState.phase="bossRecovery";battleState.phaseRemaining=.1;battleState.payload={announcement:{name:'+JSON.stringify(attack)+',targets:[activePlayer,partner]},counterDuration:.8}');
    render();assert(has('/effects/animated/'),attack);

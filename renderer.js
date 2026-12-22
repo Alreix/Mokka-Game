@@ -636,6 +636,25 @@ function renderBossBattle() {
   }
   if(alex) drawBattleHero(alex, 145, 205, 95, 127);
   if(coline) drawBattleHero(coline, 270, 205, 95, 127);
+  // Keep the wrist fixed; rotate the hand through two natural oscillations.
+  if(payload?.actionIndex===1 && payload.actor.id==='alex' &&
+      ['playerWindup','playerRecovery'].includes(battleState.phase)){
+    const elapsed=battleState.phase==='playerWindup'
+      ? 0.6-battleState.phaseRemaining
+      : 0.6+payload.duration/2-battleState.phaseRemaining;
+    if(elapsed>=0 && elapsed<1.2){
+      const spec=mokkaGraphics()?.getPowerEffect('alex','release');
+      if(spec){
+        const h=127*(spec.recommendedHeightRelativeToHero || 1.28);
+        const angle=-Math.PI/6*Math.cos(4*Math.PI*elapsed/1.2);
+        context.save();
+        context.translate(175,305);
+        context.rotate(angle);
+        mokkaFrame(spec,0.201,0,0,h*spec.frameWidth/spec.frameHeight,h,[0.25,0.88],1,false);
+        context.restore();
+      }
+    }
+  }
   if(payload?.actionIndex===1 && battleState.phase==='playerRecovery'){
     const spec=mokkaGraphics()?.getPowerEffect(payload.actor.id,'impact');
     mokkaFrame(spec,Math.max(0,payload.duration/2-battleState.phaseRemaining),745,189,145,145,spec?.anchorNormalized);
