@@ -1,0 +1,166 @@
+{
+  "files": [
+    {
+      "path": "assets/cutscenes/ai.webp",
+      "width": 238,
+      "height": 122,
+      "sha256": "578a2ac913346b88ec7347b2b2918cb4b80cc24f9b9d9fb360d6d5cc5fd9ba14"
+    },
+    {
+      "path": "assets/cutscenes/alex-idle.webp",
+      "width": 456,
+      "height": 270,
+      "sha256": "64675aa86ddc0988bd11fe95589ef0a24bbeaec479f14dcfaf84c8eeb8dd069e"
+    },
+    {
+      "path": "assets/cutscenes/alex-run.webp",
+      "width": 1194,
+      "height": 270,
+      "sha256": "fe5197a2e74cd7a9d894049e386b843fe5dc3118131120bd5dbd5dc70233b67b"
+    },
+    {
+      "path": "assets/cutscenes/cat-acting.webp",
+      "width": 1014,
+      "height": 127,
+      "sha256": "3a925efaa89592b39a1035a6caae162545e68fab8583d34b3a3a426f7b70f94d"
+    },
+    {
+      "path": "assets/cutscenes/cat-run.webp",
+      "width": 676,
+      "height": 127,
+      "sha256": "7a073db770b0dd4dce4ec9d371e65a48fd3e31e145a5fc06f831df9c8dcbd0bf"
+    },
+    {
+      "path": "assets/cutscenes/cat.webp",
+      "width": 616,
+      "height": 148,
+      "sha256": "db78f05dda7caffe003d899b87e2ecc20c1237c86b82a75d4ea16eb9ca5aa47f"
+    },
+    {
+      "path": "assets/cutscenes/city.webp",
+      "width": 959,
+      "height": 540,
+      "sha256": "2c0cd880965ad4f2939e2887e5b58495fffcffd47da1d1fff42edafc0140065b"
+    },
+    {
+      "path": "assets/cutscenes/civilian.webp",
+      "width": 86,
+      "height": 164,
+      "sha256": "3825424e2133c217f16e521419159d6fd0ab5a4789484697238edebf4505bdbc"
+    },
+    {
+      "path": "assets/cutscenes/coline-idle.webp",
+      "width": 404,
+      "height": 270,
+      "sha256": "0bcf8eb0c78453f5f2442036815bdda7198834dd02bdf668fe6ae1e09e0f7523"
+    },
+    {
+      "path": "assets/cutscenes/coline-run.webp",
+      "width": 1218,
+      "height": 270,
+      "sha256": "c9333c1bae14c2c0bdc7c4ab4920609854e83d6241663dff58385098963ae6a2"
+    },
+    {
+      "path": "assets/cutscenes/hills.webp",
+      "width": 959,
+      "height": 540,
+      "sha256": "0d36208d7a05c3b8a442095767aef41cf74fce654ff56ec775676e8375cb94a5"
+    },
+    {
+      "path": "assets/cutscenes/lord-death.webp",
+      "width": 1080,
+      "height": 239,
+      "sha256": "cd6db75678d1c03ef00c256add9b82061c7640d4fcdc709c828d80ced4cfd92f"
+    },
+    {
+      "path": "assets/cutscenes/lord-idle.webp",
+      "width": 1068,
+      "height": 270,
+      "sha256": "363877abebff330bd107caf125074ad1006dc77ca1be77e562d0f8faa797c97c"
+    },
+    {
+      "path": "assets/cutscenes/mountains.webp",
+      "width": 959,
+      "height": 540,
+      "sha256": "090fbee0b5be71ff4655dd270e76a6690f7b0b64fa4cc97496e2e26dff8bd58e"
+    },
+    {
+      "path": "assets/cutscenes/mower-off.webp",
+      "width": 134,
+      "height": 130,
+      "sha256": "3279987fc6fd1eb34d728bf90b74b603d77ad09084f34b089a954bc6aab8f7bd"
+    },
+    {
+      "path": "assets/cutscenes/mower.webp",
+      "width": 268,
+      "height": 130,
+      "sha256": "0dcd0a358941b3bc0f74ee4ccbd7902c6d1283682e36ddb89e9f9de2c26d10c5"
+    },
+    {
+      "path": "assets/cutscenes/olive.webp",
+      "width": 470,
+      "height": 399,
+      "sha256": "c2d6fbc484682ea8b54e58d5e458569a38796366c13a86ca67527e7378b9de73"
+    },
+    {
+      "path": "assets/cutscenes/saucer.webp",
+      "width": 470,
+      "height": 241,
+      "sha256": "e2e1ff37ad9269f5f9ee24de8995cf9e863df71454470008f3811b3ca55e559b"
+    },
+    {
+      "path": "assets/cutscenes/sky.webp",
+      "width": 959,
+      "height": 540,
+      "sha256": "95118d5e21840c07d5dbcf1993e709b056c416c3bcaf3403a428dc737b3ef89e"
+    },
+    {
+      "path": "assets/cutscenes/stars.webp",
+      "width": 959,
+      "height": 540,
+      "sha256": "1db98632e86637f6a84ab628a6edc87e010e68faf6f74a93203da8b29d78d2c3"
+    },
+    {
+      "path": "assets/cutscenes/throne.webp",
+      "width": 960,
+      "height": 540,
+      "sha256": "1980b7578abf655573421d53eb90af9c32b89c9e376abc2e869f5b751aade72d"
+    },
+    {
+      "path": "assets/cutscenes/toast-off.webp",
+      "width": 125,
+      "height": 106,
+      "sha256": "791884bcc77561a12297bac614afe803a602d88eb2b44b57bd159e5c6f150008"
+    },
+    {
+      "path": "assets/cutscenes/toast.webp",
+      "width": 250,
+      "height": 106,
+      "sha256": "986ba5b8f657bd37dadda2d3a218caaa1fd7890277ef776a1e9f5252a1cb8292"
+    },
+    {
+      "path": "assets/cutscenes/vacuum-off.webp",
+      "width": 110,
+      "height": 67,
+      "sha256": "aa86a2dd247178f35b2093d89dfc9bbc428a895a2c65a78b68676dd809d3dec2"
+    },
+    {
+      "path": "assets/cutscenes/vacuum.webp",
+      "width": 220,
+      "height": 67,
+      "sha256": "2f9fe57be92672a01f497b01fd28b81ff390e5258a4e94d48b2e4f0192905046"
+    },
+    {
+      "path": "assets/cutscenes/villa.webp",
+      "width": 366,
+      "height": 400,
+      "sha256": "d0ffc737fddf0d92a2631d3ffca822865fda51d699611831f79dd86b8019305a"
+    },
+    {
+      "path": "assets/cutscenes/zombie.webp",
+      "width": 172,
+      "height": 164,
+      "sha256": "d37f1d276deaf0d145b4edf355c330d3963df14767b389f071575544592b77ed"
+    }
+  ]
+}

@@ -17,7 +17,7 @@ def local(name):
     assert name.startswith('assets/') and not p.is_symlink() and p.is_relative_to(root) and p.is_file(),name
     return p
 images=set()
-for entry in catalogue['files']:
+for entry in catalogue['files'] + json.loads((root/'integration/cutscene-image-manifest.json').read_text())['files']:
     name=entry['path'];p=local(name)
     assert name not in images,name
     images.add(name)
@@ -47,18 +47,18 @@ def verify_audio(entry):
 all_audio=[v for group in ('music','sfx') for v in audio[group].values()]
 with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
     sounds=set(pool.map(verify_audio,all_audio))
-assert len(sounds)==len(all_audio)==len(audio_sha)==109
+assert len(sounds)==len(all_audio)==len(audio_sha)==123
 print(f'PASS {len(sounds)} sons : SHA-256, codecs, fréquence, durée et décodage FFmpeg intégral')
 expected=images|sounds|{'assets/cover.jpg'}
-actual={str(p.relative_to(root)) for p in (root/'assets').rglob('*') if p.is_file()}
+actual={str(p.relative_to(root)) for p in (root/'assets').rglob('*') if p.is_file() and p.relative_to(root).as_posix() != 'assets/cutscenes/LICENCES.txt'}
 assert actual==expected, (sorted(expected-actual),sorted(actual-expected))
 print(f'PASS catalogue autonome exact : {len(actual)} fichiers média, aucun fichier inattendu ni manquant')
 html=(root/'index.html').read_text()
 scripts=re.findall(r'<script src="([^"]+)"',html)
-assert scripts==['config.js','assets.js','audio.js','ui.js','entities.js','combat.js','enemy-ai.js','renderer.js','input.js','game.js']
+assert scripts==['config.js','assets.js','audio.js','cutscenes.js','ui.js','entities.js','combat.js','enemy-ai.js','renderer.js','input.js','game.js']
 for name in scripts: assert(root/name).is_file()
 assert 'type="module"' not in html and 'width="960" height="540"' in html
 css=(root/'style.css').read_text()
 for name in re.findall(r'url\(["\']?([^)"\']+)["\']?\)',css):assert name in expected,name
 assert all('http' not in name for name in scripts)
-print('PASS index.html : 10 scripts classiques locaux, CSS et ressources référencées, résolution logique intacte')
+print('PASS index.html : 11 scripts classiques locaux, CSS et ressources référencées, résolution logique intacte')
