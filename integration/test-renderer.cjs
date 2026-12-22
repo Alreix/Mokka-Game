@@ -80,6 +80,7 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
     assert.equal(fills.length,0,'legacy hazard fill in level '+(i+1));
     assert.equal(outlines.length,0,'legacy hazard outline in level '+(i+1));
     if (phase > .1 || i !== 0) assert(has('/hazards/'));
+    if (i===1) assert(texts.includes(phase===0.1?'⚡':phase>=hazard.period-hazard.active?'DANGER !':'SAUTE !'));
     if (i===2) assert(has('/router-v01.webp'));
     if (i===3) assert(has('/emitter-'));
     if (i===0) assert(has('/02-ufo-scout.webp'));
@@ -164,6 +165,10 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
  assert(has('assets/levels/5.png'));assert(has('/sprites/lord/'));assert(has('/sprites/alex/back')&&has('/sprites/coline/back'));assert(has('/shield'));
  assert.deepEqual(JSON.parse(run('JSON.stringify(battleState.actionRects)')),[[34,427],[302,427],[34,462],[302,462]].map(([positionX,positionY])=>({positionX,positionY,width:235,height:34})));
  assert(texts.includes('LORD MOKA  Nv. 5')&&texts.includes('PROCHAINE ATTAQUE')&&texts.includes('EQUIPE'));
+ assert(texts.includes('Impacts du bouclier : 0/3'));
+ assert(texts.includes('Pouvoir : annule la riposte'));
+ run('let savedHero=activePlayer;activePlayer=partner;partner=savedHero');render();assert(texts.includes('Pouvoir : brise le bouclier'));
+ run('partner=activePlayer;activePlayer=savedHero');render();
  // The hand oscillates about a fixed wrist across the impact transition.
  run('battleState.resolving=true;battleState.phase="playerWindup";battleState.payload={actor:activePlayer.id==="alex"?activePlayer:partner,actionIndex:1,duration:2}');
  for(const [phase,remaining,angle] of [['playerWindup',.7,null],['playerWindup',.6,-Math.PI/6],['playerWindup',.3,Math.PI/6],['playerWindup',0,-Math.PI/6],['playerRecovery',.7,Math.PI/6],['playerRecovery',.41,-Math.PI/6],['playerRecovery',.3,null]]){

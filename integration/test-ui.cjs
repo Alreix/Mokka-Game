@@ -80,6 +80,7 @@ click('C’est parti !'); assert(calls.some(c=>c[0]==='start'&&c[1]===3));
 pass('menu, unchanged original cover, valid disabled state, saved-level callback, explicit button type');
 for(let i=0;i<5;i++){
   run('showLevelIntro('+i+')'); assert(hasClass('message-screen--level-intro'));
+  if(i===4) assert(all(e=>e.tag==='p')[0].textContent.includes('Alex et Coline, à vous de jouer !'));
   assert.equal(saved.get('moka-level'),String(i)); assert.equal(run('mode'),'transition');
   assert.equal(all(e=>e.tag==='p')[0].textContent.includes('Élimine tous les ennemis pour ouvrir le portail de sortie.'), i < 4);
   assert.equal(all(e=>e.tag==='p')[0].textContent.includes('F : appuie plusieurs fois pour tirer. Les tirs sont horizontaux : saute pour atteindre les ennemis en hauteur.'), i === 0);

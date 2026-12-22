@@ -677,7 +677,7 @@ function renderBossBattle() {
   drawBattleText(`PHASE ${bossPhase}`, 405, 51, 15, '#7543a5', 135);
   drawBattleHealthBar(40, 68, 285, boss.health, boss.maxHealth, '#e77b67');
   drawBattleText(`PV ${Math.max(0, boss.health)} / ${boss.maxHealth}`, 40, 101, 14);
-  drawBattleText(bossShieldActive ? `Bouclier ${battleState.shieldHits}/3` : 'Bouclier brisé', 190, 101, 13, bossShieldActive ? '#7543a5' : '#347a4b', 180);
+  drawBattleText(bossShieldActive ? `Impacts du bouclier : ${battleState.shieldHits}/3` : 'Bouclier brisé', 160, 101, 13, bossShieldActive ? '#7543a5' : '#347a4b', 235);
   drawBattleText(boss.stunTime > 0 ? 'ÉTOURDI' : 'Pas étourdi', 405, 101, 13, boss.stunTime > 0 ? '#b97900' : '#55515c', 135);
   drawBattlePanel(20, 135, 540, 60);
   const announcedAttack = battleState.payload?.announcement || battleState.announcedAttack;
@@ -733,6 +733,10 @@ function renderBossBattle() {
     drawBattleText(actionLabel, positionX + 22, positionY - 3, 14, available ? '#28243a' : '#77727a', rect.width - 35);
   });
   drawBattleText('Clic ou Flèches puis Entrée', 42, 526, 14, '#55515c');
+  if (!battleState.resolving) {
+    const specialHint = activePlayer.id === 'coline' ? 'Pouvoir : brise le bouclier' : 'Pouvoir : annule la riposte';
+    drawBattleText(specialHint, 310, 526, 12, '#55515c', 235);
+  }
 
   drawBattlePanel(600, 320, 345, 215);
   drawBattleText('EQUIPE', 620, 348, 17);
@@ -979,6 +983,11 @@ function drawLevelHazards() {
     let cycle = (levelElapsed + hazard.offset) % hazard.period;
     let active = cycle >= hazard.period - hazard.active;
     let warning = cycle >= hazard.period - hazard.active - hazard.warning;
+    if (hazard.type === 'electric-floor') {
+      // Keep the existing artwork and phase timings; add a readable warning above it.
+      const label = active ? 'DANGER !' : warning ? 'SAUTE !' : '⚡';
+      drawBattleText(label, hazard.positionX + 8, hazard.positionY - 12, 14, active ? '#ffb0a0' : '#ffe19a', hazard.width - 16);
+    }
     if (hazard.type === 'wifi-pulse') {
       // The emitter remains visible even when the damaging wave is inactive.
       mokkaImage('assets/levels/3/props/domotics/router-v01.webp',

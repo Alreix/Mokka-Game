@@ -47,7 +47,7 @@ function showLevelIntro(index) {
   let levelDefinition = levels[index];
   showMessageScreen(
     `${index + 1} — ${levelDefinition[0]}`,
-    `${index === 4 ? 'Alex et Coline' : levelDefinition[1] === 'alex' ? 'Alex' : 'Coline'}, à toi de jouer !\n${levelDefinition[3]}${index < 4 ? '\nÉlimine tous les ennemis pour ouvrir le portail de sortie.' : ''}${index === 0 ? '\nF : appuie plusieurs fois pour tirer. Les tirs sont horizontaux : saute pour atteindre les ennemis en hauteur.' : ''}`,
+    `${index === 4 ? 'Alex et Coline, à vous de jouer !' : levelDefinition[1] === 'alex' ? 'Alex, à toi de jouer !' : 'Coline, à toi de jouer !'}\n${levelDefinition[3]}${index < 4 ? '\nÉlimine tous les ennemis pour ouvrir le portail de sortie.' : ''}${index === 0 ? '\nF : appuie plusieurs fois pour tirer. Les tirs sont horizontaux : saute pour atteindre les ennemis en hauteur.' : ''}`,
     [['C’est parti !', () => requestLevelStart(index)]],
     'level-intro',
   );

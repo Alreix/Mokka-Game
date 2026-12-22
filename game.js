@@ -787,7 +787,7 @@ function updateGame(deltaTime) {
       ) {
         actorEntity.lives = Math.min(actorEntity.maxLives, actorEntity.lives + pickup.healing);
         pickup.collected = true;
-        showNotice('Un cœur récupéré !');
+        showNotice('Valise de soin récupérée !');
         actorEvent('world.health-kit', actorEntity, {effect: 'heal'}, [660, 0.12]);
         break;
       }
