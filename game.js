@@ -392,8 +392,10 @@ function applyBattleActionImpact() {
       bossShieldActive = false;
       battleState.shieldHits = 0;
     }
-    const baseDamage = payload.actionIndex === 0 ? actorEntity.id === 'alex' ? 5 : 4 : colineSpecial ? 4 : 5;
-    const damage = bossShieldActive ? 2 : baseDamage;
+    const baseDamage = actorEntity.id === 'alex' ? 5 : 4;
+    const damage = payload.actionIndex === 1
+      ? (bossShieldActive ? 6 : 7)
+      : (bossShieldActive ? 2 : baseDamage);
     damageEnemy(boss, damage);
     boss.health = Math.max(0, boss.health);
     if (boss.health > 0) animateBattleActor(boss, 'hurt');

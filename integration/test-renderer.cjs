@@ -192,9 +192,14 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
  run('let savedHero=activePlayer;activePlayer=partner;partner=savedHero');render();assert(texts.includes('Pouvoir : brise le bouclier'));
  run('partner=activePlayer;activePlayer=savedHero');render();
  // Isolated impact checks, including shielded Alex and unchanged normal attacks.
- for(const [hero,action,shield,expected] of [['alex',1,false,7],['alex',1,true,4],['coline',1,false,6],['coline',1,true,6],['alex',0,false,5],['coline',0,false,4],['alex',0,true,2]]) {
+ for(const [hero,action,shield,expected] of [['alex',1,false,7],['alex',1,true,6],['coline',1,false,7],['coline',1,true,7],['alex',0,false,5],['coline',0,false,4],['alex',0,true,2]]) {
    const damage=run(`(()=>{const a=activePlayer.id===${JSON.stringify(hero)}?activePlayer:partner;const b=enemies[0];b.health=100;bossShieldActive=${shield};battleState.shieldHits=0;battleState.payload={actor:a,actionIndex:${action}};applyBattleActionImpact();return 100-b.health})()`);
    assert.equal(damage,expected,hero+' action '+action+' shield '+shield);
+ }
+ // Exercise the real action sequence from the initial 36 HP boss.
+ for(const [hero,shield,expected] of [['alex',true,6],['alex',false,7],['coline',true,7],['coline',false,7]]) {
+   const result=JSON.parse(run(`(()=>{startLevel(4);if(activePlayer.id!==${JSON.stringify(hero)})[activePlayer,partner]=[partner,activePlayer];bossShieldActive=${shield};battleState.actionIndex=1;const before=enemies[0].health;performBattleAction();for(let i=0;i<200&&battleState.phase==='playerWindup';i++)updateGame(.016);return JSON.stringify({damage:before-enemies[0].health,skip:battleState.payload.skipCounter,shield:bossShieldActive})})()`));
+   assert.equal(result.damage,expected);assert.equal(result.skip,hero==='alex');assert.equal(result.shield,hero==='alex'&&shield);
  }
  run('startLevel(4)');await gfx.prepareLevel(4);
  // The hand oscillates about a fixed wrist across the impact transition.
