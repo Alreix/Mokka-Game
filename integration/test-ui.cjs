@@ -137,3 +137,41 @@ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 assert(/<canvas id="game" width="960" height="540"/.test(html));
 assert(!/<script[^>]+type="module"/.test(html));assert(/src="game.js"/.test(html));
 pass('7 CSS textures exist locally, 960×540 logical canvas, classic scripts, focus and reduced-motion styles');
+// Integration: the module is asynchronous and each screen owns one active session.
+let film;
+const filmCalls=[];
+realm.MOKKA_CUTSCENES={
+ preload:kind=>{filmCalls.push('preload:'+kind);return Promise.resolve(true)},
+ mount:(_overlay,kind,finish,controls)=>{
+   film={kind,finish,controls,cleaned:0};filmCalls.push(kind);
+   controls.start();
+   const current=film;
+   return {cleanup(){current.cleaned++}};
+ }
+};
+reduced=true;run('showStory()');
+assert.equal(film.kind,'intro');assert.equal(run('mode'),'menu');
+assert.deepEqual(calls.at(-1),['music','cutscene-intro']);
+const firstFilm=film;film.controls.pause();film.controls.resume();film.controls.cue('ui.dialogue');
+assert.deepEqual(events.at(-1),['cutscene.ui.dialogue']);
+firstFilm.finish();assert(hasClass('story-screen'));assert.equal(firstFilm.cleaned,1);
+for(const _ of narrative('openingNarrative'))click('Continuer');
+assert(hasClass('message-screen--level-intro'));
+firstFilm.finish();assert.equal(firstFilm.cleaned,1);
+run('showEndingCinematic()');assert.equal(film.kind,'outro');
+film.finish();assert(hasClass('ending-screen'));
+for(const _ of narrative('epilogueNarrative'))click('Continuer');
+assert.equal(film.kind,'post');assert(!hasClass('cinematic-dedication'));
+film.finish();assert(hasClass('cinematic-dedication'));
+advance(17000);assert(hasClass('message-screen--victory'));assert.equal(timers.size,0);
+assert(!document.body.classList.contains('cinematic-active'));
+assert.deepEqual(filmCalls.filter(k=>!k.startsWith('preload:')),['intro','outro','post']);
+run('showEndingCinematic()');const interruptedFilm=film;run('menu()');
+assert.equal(interruptedFilm.cleaned,1);interruptedFilm.finish();assert(hasClass('main-menu'));
+reduced=false;run('showEndingCinematic()');film.finish();
+const endingCrawl=all(e=>e.classList.contains('cinematic-crawl'))[0];
+frame(16);frame(100);assert(endingCrawl.style.transform.includes('535.4'));
+click('Passer le générique');assert.equal(film.kind,'post');
+film.finish();assert(hasClass('cinematic-dedication'));
+click('Passer le message');assert(hasClass('message-screen--victory'));
+pass('animated intro/outro/post ordering, audio routing, stale callbacks, cancellation, 46px/s epilogue, original fallback');

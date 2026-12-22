@@ -28,9 +28,9 @@ const musicTracks = {
     bass: [37, 44, 49, 44, 32, 39, 44, 39],
   },
   level5: {
-    bpm: 98,
-    melody: [71, 74, 78, 83, 82, 78, 74, 71, 66, 69, 73, 78, 76, 73, 69, 66],
-    bass: [35, 42, 47, 42, 33, 40, 45, 40],
+    bpm: 156,
+    melody: [71, 78, 74, 78, 83, 78, 74, 78, 67, 74, 71, 74, 79, 74, 71, 74],
+    bass: [35, 42, 35, 42, 31, 38, 31, 38],
   },
   ending: {
     bpm: 72,
@@ -86,6 +86,21 @@ const MOKKA_AUDIO_CATALOGUE = {
       "path": "assets/audio/music/defeat.ogg",
       "gain": 0.28,
       "loop": true
+    },
+    "cutscene-intro": {
+      "path": "assets/cutscenes/music/five-armies.ogg",
+      "gain": 0.43,
+      "loop": false
+    },
+    "cutscene-outro": {
+      "path": "assets/cutscenes/music/heroic-age.ogg",
+      "gain": 0.43,
+      "loop": false
+    },
+    "cutscene-post": {
+      "path": "assets/cutscenes/music/transmission.ogg",
+      "gain": 0.3,
+      "loop": false
     }
   },
   "sfx": {
@@ -593,6 +608,61 @@ const MOKKA_AUDIO_CATALOGUE = {
       "path": "assets/audio/sfx/ui/dialogue.wav",
       "gain": 0.25,
       "priority": "normal"
+    },
+    "cutscene.boss.notification-rain": {
+      "path": "assets/cutscenes/sfx/boss.notification-rain.ogg",
+      "gain": 0.72,
+      "priority": "high"
+    },
+    "cutscene.boss.orbital-bowl": {
+      "path": "assets/cutscenes/sfx/boss.orbital-bowl.ogg",
+      "gain": 0.72,
+      "priority": "high"
+    },
+    "cutscene.boss.shield-break": {
+      "path": "assets/cutscenes/sfx/boss.shield-break.ogg",
+      "gain": 0.72,
+      "priority": "high"
+    },
+    "cutscene.enemies.mower.windup": {
+      "path": "assets/cutscenes/sfx/enemies.mower.windup.ogg",
+      "gain": 0.42,
+      "priority": "normal"
+    },
+    "cutscene.enemies.toaster.attack": {
+      "path": "assets/cutscenes/sfx/enemies.toaster.attack.ogg",
+      "gain": 0.64,
+      "priority": "normal"
+    },
+    "cutscene.enemies.toaster.hurt": {
+      "path": "assets/cutscenes/sfx/enemies.toaster.hurt.ogg",
+      "gain": 0.54,
+      "priority": "normal"
+    },
+    "cutscene.enemies.toaster.windup": {
+      "path": "assets/cutscenes/sfx/enemies.toaster.windup.ogg",
+      "gain": 0.42,
+      "priority": "normal"
+    },
+    "cutscene.ui.dialogue": {
+      "path": "assets/cutscenes/sfx/ui.dialogue.ogg",
+      "gain": 0.25,
+      "priority": "normal"
+    },
+    "cutscene.world.checkpoint": {
+      "path": "assets/cutscenes/sfx/world.checkpoint.ogg",
+      "gain": 0.55,
+      "priority": "normal"
+    },
+    "cutscene.world.level-complete": {
+      "path": "assets/cutscenes/sfx/world.level-complete.ogg",
+      "gain": 0.6,
+      "priority": "normal"
+    },
+    "cutscene.world.portal-charge": {
+      "path": "assets/cutscenes/sfx/world.portal-charge.ogg",
+      "gain": 0.55,
+      "priority": "normal"
     }
   },
   "mix": {
@@ -648,6 +718,7 @@ const MOKKA_AUDIO = (() => {
   function mapEvent(event) {
     if (!event || typeof event.type !== 'string') return null;
     let key = event.type;
+    if (key.startsWith('cutscene.')) return Object.hasOwn(catalogue.sfx, key) ? key : null;
     const [group, action, ...rest] = key.split('.');
     if (rest.length) return null;
     if (group === 'hero' || group === 'enemy') key = `${group === 'hero' ? 'heroes' : 'enemies'}.${event.id}.${action}`;
@@ -714,7 +785,7 @@ const MOKKA_AUDIO = (() => {
   }
   function startSynthMusic(track) {
     if (music !== track || paused || !unlocked || track.timer !== null) return;
-    const ctx = context(), notes = musicTracks[track.name];
+    const ctx = context(), notes = musicTracks[track.name === 'cutscene-intro' ? 'intro' : track.name.startsWith('cutscene-') ? 'ending' : track.name];
     if (!ctx || ctx.state !== 'running' || !notes) return;
     try {
       track.gainNode = ctx.createGain();

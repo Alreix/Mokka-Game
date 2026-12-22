@@ -407,3 +407,62 @@ body.cinematic-active canvas, body.cinematic-active main > small {
   .cinematic-buttons { gap: 6px; }
   .cinematic-dedication-card, .cinematic-terminal { width: calc(100% - 24px); }
 }
+
+/* The two animated inserts share the existing full-screen cinematic overlay. */
+#overlay.cinematic-screen.mokka-film {
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  background: #100b19;
+}
+body.cinematic-active #overlay .mokka-film-canvas,
+.mokka-film > .mokka-film-canvas {
+  visibility: visible;
+  width: min(100%, calc((100dvh - 65px) * 16 / 9));
+  height: auto;
+  max-height: calc(100dvh - 65px);
+  aspect-ratio: 16 / 9;
+  align-self: center;
+  image-rendering: pixelated;
+  display: block;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+.mokka-film-controls {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 55px;
+  padding: 8px 14px;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  color: #f0c693;
+  background: #171021;
+}
+.mokka-film-controls > button { padding: .5em .9em; margin: 0; }
+.mokka-film-status {
+  position: absolute;
+  width: 1px; height: 1px;
+  clip-path: inset(50%); overflow: hidden;
+  white-space: nowrap;
+}
+/* A short veil bridges animated scenes, crawl and victory without a white flash. */
+#overlay.cinematic-reveal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #100b19;
+  z-index: 20;
+  pointer-events: none;
+  animation: cinematic-fade-out .65s ease-out both;
+}
+#overlay.cinematic-screen.mokka-film {
+  background-image: none;
+  align-content: stretch;
+}
+.mokka-film-canvas { grid-row: 1; background: #100b19; }
+.mokka-film-controls { grid-row: 2; }
+@media (prefers-reduced-motion: reduce) {
+  #overlay.cinematic-reveal::after { animation: none; opacity: 0; }
+}

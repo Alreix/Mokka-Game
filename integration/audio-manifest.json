@@ -1,7 +1,7 @@
 {
   "version": "v03",
   "created": "2026-12-21",
-  "source": "original procedural synthesis, no third-party recordings or melodies",
+  "source": "original procedural synthesis, no third-party recordings or melodies; cinematic music Five Armies and Heroic Age (Kevin MacLeod, CC BY 4.0), V5 assets and cues",
   "music": {
     "intro": {
       "path": "assets/audio/music/intro.ogg",
@@ -60,14 +60,16 @@
     },
     "level5": {
       "path": "assets/audio/music/level5.ogg",
-      "bpm": 98,
-      "description": "Trône spatial, combat royal au tour par tour",
-      "duration": 19.592,
+      "bpm": 156,
+      "description": "Lord Moka — Le dernier assaut : orchestral hybride, tension, thème héroïque et climax",
+      "duration": 73.846145,
       "loop": true,
       "gain": 0.32,
       "hook": "audio.js playMusic(\"level5\")",
-      "sampleRate": 32000,
-      "channels": 2
+      "sampleRate": 44100,
+      "channels": 2,
+      "title": "Le dernier assaut",
+      "composition": "Originale, 48 mesures en si mineur à 156 BPM ; rendu FluidSynth/TimGM6mb et percussion électronique de synthèse."
     },
     "ending": {
       "path": "assets/audio/music/ending.ogg",
@@ -88,6 +90,33 @@
       "loop": true,
       "gain": 0.28,
       "hook": "audio.js playMusic(\"defeat\")",
+      "sampleRate": 32000,
+      "channels": 2
+    },
+    "cutscene-intro": {
+      "path": "assets/cutscenes/music/five-armies.ogg",
+      "gain": 0.43,
+      "loop": false,
+      "description": "Cinématique V5 : five-armies",
+      "duration": 60.0,
+      "sampleRate": 44100,
+      "channels": 2
+    },
+    "cutscene-outro": {
+      "path": "assets/cutscenes/music/heroic-age.ogg",
+      "gain": 0.43,
+      "loop": false,
+      "description": "Cinématique V5 : heroic-age",
+      "duration": 60.0,
+      "sampleRate": 44100,
+      "channels": 2
+    },
+    "cutscene-post": {
+      "path": "assets/cutscenes/music/transmission.ogg",
+      "gain": 0.3,
+      "loop": false,
+      "description": "Cinématique V5 : transmission",
+      "duration": 14.0,
       "sampleRate": 32000,
       "channels": 2
     }
@@ -1304,6 +1333,105 @@
       "sampleRate": 32000,
       "peakDbFS": -3.01,
       "rmsDbFS": -9.54
+    },
+    "cutscene.boss.notification-rain": {
+      "path": "assets/cutscenes/sfx/boss.notification-rain.ogg",
+      "gain": 0.72,
+      "priority": "high",
+      "description": "Bruitages cinématiques V5",
+      "duration": 0.62,
+      "sampleRate": 32000,
+      "channels": 1
+    },
+    "cutscene.boss.orbital-bowl": {
+      "path": "assets/cutscenes/sfx/boss.orbital-bowl.ogg",
+      "gain": 0.72,
+      "priority": "high",
+      "description": "Bruitages cinématiques V5",
+      "duration": 0.783313,
+      "sampleRate": 32000,
+      "channels": 1
+    },
+    "cutscene.boss.shield-break": {
+      "path": "assets/cutscenes/sfx/boss.shield-break.ogg",
+      "gain": 0.72,
+      "priority": "high",
+      "description": "Bruitages cinématiques V5",
+      "duration": 0.47,
+      "sampleRate": 32000,
+      "channels": 1
+    },
+    "cutscene.enemies.mower.windup": {
+      "path": "assets/cutscenes/sfx/enemies.mower.windup.ogg",
+      "gain": 0.42,
+      "priority": "normal",
+      "description": "Bruitages cinématiques V5",
+      "duration": 0.63,
+      "sampleRate": 32000,
+      "channels": 1
+    },
+    "cutscene.enemies.toaster.attack": {
+      "path": "assets/cutscenes/sfx/enemies.toaster.attack.ogg",
+      "gain": 0.64,
+      "priority": "normal",
+      "description": "Bruitages cinématiques V5",
+      "duration": 0.26,
+      "sampleRate": 32000,
+      "channels": 1
+    },
+    "cutscene.enemies.toaster.hurt": {
+      "path": "assets/cutscenes/sfx/enemies.toaster.hurt.ogg",
+      "gain": 0.54,
+      "priority": "normal",
+      "description": "Bruitages cinématiques V5",
+      "duration": 0.17,
+      "sampleRate": 32000,
+      "channels": 1
+    },
+    "cutscene.enemies.toaster.windup": {
+      "path": "assets/cutscenes/sfx/enemies.toaster.windup.ogg",
+      "gain": 0.42,
+      "priority": "normal",
+      "description": "Bruitages cinématiques V5",
+      "duration": 0.675,
+      "sampleRate": 32000,
+      "channels": 1
+    },
+    "cutscene.ui.dialogue": {
+      "path": "assets/cutscenes/sfx/ui.dialogue.ogg",
+      "gain": 0.25,
+      "priority": "normal",
+      "description": "Bruitages cinématiques V5",
+      "duration": 0.075,
+      "sampleRate": 32000,
+      "channels": 1
+    },
+    "cutscene.world.checkpoint": {
+      "path": "assets/cutscenes/sfx/world.checkpoint.ogg",
+      "gain": 0.55,
+      "priority": "normal",
+      "description": "Bruitages cinématiques V5",
+      "duration": 0.4,
+      "sampleRate": 32000,
+      "channels": 1
+    },
+    "cutscene.world.level-complete": {
+      "path": "assets/cutscenes/sfx/world.level-complete.ogg",
+      "gain": 0.6,
+      "priority": "normal",
+      "description": "Bruitages cinématiques V5",
+      "duration": 0.59,
+      "sampleRate": 32000,
+      "channels": 1
+    },
+    "cutscene.world.portal-charge": {
+      "path": "assets/cutscenes/sfx/world.portal-charge.ogg",
+      "gain": 0.55,
+      "priority": "normal",
+      "description": "Bruitages cinématiques V5",
+      "duration": 0.58,
+      "sampleRate": 32000,
+      "channels": 1
     }
   },
   "mix": {

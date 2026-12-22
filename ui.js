@@ -41,6 +41,7 @@ function showLevelIntro(index) {
   if (!Number.isInteger(index) || index < 0 || index >= levels.length) return;
   globalThis.MOKKA_AUDIO?.setScene(`level-intro:${index}`, {carry:['world.portal-enter','world.level-complete']});
   currentLevelIndex = index;
+  if (index === 4) void globalThis.MOKKA_CUTSCENES?.preload('outro');
   saveProgress();
   playMusic(`level${index + 1}`);
   let levelDefinition = levels[index];
@@ -191,12 +192,13 @@ const transmissionText = [
   'Fin de transmission...',
 ];
 
-function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = false) {
+function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = false, dedicationOnly = false) {
   prepareOverlay(`cinematic-screen ${screenClass}`, ending ? 'Épilogue' : 'Introduction');
   clearFeedback();
   void prepareScene('prepareCinematic', ending ? 'ending' : 'intro');
   document.documentElement.classList.add('cinematic-active');
   document.body.classList.add('cinematic-active');
+  const crawlSpeed = ending ? 46 : 38;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const timers = new Set();
   let crawl = null;
@@ -323,7 +325,7 @@ function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = fal
     if (activeCinematic !== session || session.paused || !crawl) return;
     if (lastFrameTime !== null) {
       const elapsedSeconds = Math.min((timestamp - lastFrameTime) / 1000, 0.1);
-      scrollPosition -= 38 * (accelerated ? 3 : 1) * elapsedSeconds;
+      scrollPosition -= crawlSpeed * (accelerated ? 3 : 1) * elapsedSeconds;
       crawl.style.transform = `translate(-50%, ${scrollPosition}px)`;
     }
     lastFrameTime = timestamp;
@@ -403,7 +405,7 @@ function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = fal
     }
     overlay.insertBefore(card, controls);
     schedule(() => card.classList.add('cinematic-fade-out'), 15000);
-    schedule(showTransmission, 17000);
+    schedule(dedicationOnly ? finish : showTransmission, 17000);
   }
 
   function showTransmission() {
@@ -439,22 +441,90 @@ function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = fal
     }, 2000);
   }
 
-  showCrawl(narrative, ending ? showDedication : finish);
+  if (dedicationOnly) showDedication();
+  else showCrawl(narrative, ending && !globalThis.MOKKA_CUTSCENES ? showDedication : finish);
 }
 
 function showStory() {
-  globalThis.MOKKA_AUDIO?.setScene('intro');
-  playMusic('intro');
-  showCinematic('story-screen', openingNarrative, 'Passer l’introduction', () => showLevelIntro(0));
+  showAnimatedCutscene('intro', () => {
+    globalThis.MOKKA_AUDIO?.setScene('intro');
+    playMusic('intro');
+    showCinematic('story-screen', openingNarrative, 'Passer l’introduction', () => showLevelIntro(0));
+  });
+}
+
+// The animated inserts own a single session, just like the scrolling text.
+function revealCinematicScreen() {
+  overlay.classList.remove('cinematic-reveal');
+  // Force a new animation even when the previous screen used the same class.
+  void overlay.offsetWidth;
+  overlay.classList.add('cinematic-reveal');
+}
+
+function showAnimatedCutscene(kind, next) {
+  const film = globalThis.MOKKA_CUTSCENES;
+  if (!film) { next(); return; }
+  prepareOverlay('cinematic-screen', {intro:'Cinématique du réveillon', outro:'Cinématique de la trêve', post:'Transmission intergalactique'}[kind]);
+  clearFeedback();
+  stopMusic();
+  globalThis.MOKKA_AUDIO?.setScene('animated-' + kind, {carry:kind === 'outro' ? ['boss.death'] : []});
+  document.documentElement.classList.add('cinematic-active');
+  document.body.classList.add('cinematic-active');
+  let handle = null;
+  const session = {
+    cleanup() {
+      handle?.cleanup();
+      stopMusic();
+      document.documentElement.classList.remove('cinematic-active');
+      document.body.classList.remove('cinematic-active');
+      heldKeys.clear();
+      pressedKeys.clear();
+      if (activeCinematic === session) activeCinematic = null;
+    },
+  };
+  activeCinematic = session;
+  const finish = () => {
+    if (activeCinematic !== session) return;
+    session.cleanup();
+    next();
+    revealCinematicScreen();
+  };
+  try {
+    handle = film.mount(overlay, kind, finish, {
+      start: () => playMusic('cutscene-' + kind),
+      pause: suspendAudio,
+      resume: resumeAudio,
+      cue: event => emitGameEvent('cutscene.' + event),
+    });
+  } catch (error) {
+    console.warn('Cinématique indisponible :', kind, error);
+    finish();
+  }
 }
 
 function showEndingCinematic() {
+  showAnimatedCutscene('outro', startExistingEnding);
+}
+
+function startExistingEnding() {
+  void globalThis.MOKKA_CUTSCENES?.preload('post');
   globalThis.MOKKA_AUDIO?.setScene('ending', {carry:['boss.death']});
   playMusic('ending');
   showCinematic('ending-screen', epilogueNarrative, 'Passer le générique', () => {
-    stopMusic();
-    showVictoryScreen();
+    if (!globalThis.MOKKA_CUTSCENES) { finishEnding(); return; }
+    showAnimatedCutscene('post', showEndingDedication);
   }, true);
+}
+
+function showEndingDedication() {
+  globalThis.MOKKA_AUDIO?.setScene('ending-dedication');
+  playMusic('ending');
+  showCinematic('ending-screen', [], 'Passer le message', finishEnding, true, true);
+}
+
+function finishEnding() {
+  stopMusic();
+  showVictoryScreen();
 }
 
 function showVictoryScreen() {

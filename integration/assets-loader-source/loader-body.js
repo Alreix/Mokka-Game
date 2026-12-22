@@ -230,12 +230,13 @@ const MOKKA_ASSETS = (() => {
       for (const [state, spec] of Object.entries(DATA.sprites[id] || {})) {
         const isHero = actors.heroes.includes(id);
         const back = state === 'back' || state.startsWith('back-');
-        if (isHero && index === 4 && !back) continue;
+        if (isHero && index === 4 && !back && state !== 'victory') continue;
         if (isHero && index !== 4 && back) continue;
         add(spec.path, state === 'idle' || state === 'back' ? 100 : 80);
       }
     }
     for (const id of actors.heroes) {
+      if (index !== 4 && DATA.heroProjectiles[id]) add(DATA.heroProjectiles[id].path, 50);
       for (const effect of Object.values(DATA.powers[id]?.phases || {})) add(effect.path, 45);
     }
     for (const id of actors.enemies) {
@@ -243,6 +244,8 @@ const MOKKA_ASSETS = (() => {
       if (effect) add(effect.path, 50);
     }
     if (index === 4) for (const effect of Object.values(DATA.boss.effects)) add(effect.path, 50);
+    if (index === 0) add('assets/levels/1/props/craft/02-ufo-scout.webp', 60);
+    if (index === 2) add('assets/levels/3/props/domotics/router-v01.webp', 60);
     for (const file of DATA.files) {
       if (file.role !== 'runtime') continue;
       const path = file.path;
@@ -321,6 +324,10 @@ const MOKKA_ASSETS = (() => {
     return withImage(DATA.powers[hero]?.phases?.[phase]);
   }
 
+  function getHeroProjectile(id) {
+    return withImage(DATA.heroProjectiles[id]);
+  }
+
   function getEnemyEffect(id) {
     return withImage(DATA.enemyEffects[id]);
   }
@@ -386,7 +393,7 @@ const MOKKA_ASSETS = (() => {
     version: DATA.version, metadata, getImage, getReadyImage, preloadImage, retryImage,
     prepareLevel, prepareMenu, prepareCinematic, releaseLevel, syncEngineLevel,
     getLevelInfo, getLevelLayers, getBattleBackground, getPickup, getPowerEffect,
-    getEnemyEffect, getBossEffect, getUITexture, getAnimationFrame, listLevelAssets, stats, legacyBackground,
+    getHeroProjectile, getEnemyEffect, getBossEffect, getUITexture, getAnimationFrame, listLevelAssets, stats, legacyBackground,
     bossManifest: DATA.boss, uiManifest: DATA.ui
   });
 })();

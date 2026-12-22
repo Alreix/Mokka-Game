@@ -247,10 +247,16 @@ function showBattlePause() {
 
 // Use the sprite manifest for one-shot battle animation lengths.
 function battleAnimationDuration(actorEntity, state) {
-  const spriteState = actorEntity.id === 'lord' ? state : state === 'idle' ? 'back' : `back-${state}`;
+  const spriteState = actorEntity.id === 'lord' || state === 'victory' ? state : state === 'idle' ? 'back' : `back-${state}`;
   const sheet = spriteSheets.get(`${actorEntity.id}/${spriteState}`);
-  return sheet ? sheet.frameCount / sheet.framesPerSecond : 0.5;
+  const natural = sheet ? sheet.frameCount / sheet.framesPerSecond : 0.5;
+  const minimum = state === 'attack' ? (actorEntity.id === 'lord' ? 1.5 : 1.2) : state === 'special' ? 2 : state === 'guard' ? 1 : 0;
+  return Math.max(natural, minimum);
 }
+
+const BATTLE_MESSAGE_SECONDS = Object.freeze({ action: 2.5, special: 3.5, phase: 4 });
+
+const BOSS_PREPARATION_SECONDS = 1.8;
 
 const bossPhaseAttacks = [
   { basic: 'Coup de patte royal', special: 'Laser du pointeur rouge', dialogue: 'Vous osez défier votre souverain ?' },
@@ -333,8 +339,18 @@ function updateBossBattlePhase(boss) {
 }
 
 function finishBossBattle() {
-  showEndingCinematic();
-  for (const actor of [activePlayer, partner]) if (actor?.lives > 0) actorEvent('hero.victory', actor);
+  if (battleState.phase === 'victoryCelebration') return;
+  battleState.phase = 'victoryCelebration';
+  battleState.phaseRemaining = 4;
+  battleState.resolving = true;
+  battleState.message = 'Victoire ! Lord Moka est vaincu !';
+  globalThis.MOKKA_AUDIO?.setScene('battle-victory');
+  stopMusic();
+  emitGameEvent('ui.victory');
+  for (const actor of [activePlayer, partner]) if (actor?.lives > 0) {
+    animateBattleActor(actor, 'victory', 4);
+    actorEvent('hero.victory', actor);
+  }
 }
 
 function loseBossBattle() {
@@ -424,9 +440,17 @@ function beginBossCounter() {
     emitGameEvent('boss.stunned');
     battleState.message = 'Lord Moka manque son tour.';
     battleState.phase = 'turnPause';
-    battleState.phaseRemaining = 0.6;
+    battleState.phaseRemaining = BATTLE_MESSAGE_SECONDS.action;
     return;
   }
+  battleState.phase = 'bossAnnouncement';
+  battleState.phaseRemaining = BOSS_PREPARATION_SECONDS;
+  battleState.message = `Lord Moka prépare ${payload.announcement.name} !`;
+}
+
+function startBossWindup() {
+  const boss = enemies[0];
+  const payload = battleState.payload;
   battleState.phase = 'bossWindup';
   payload.counterDuration = battleAnimationDuration(boss, payload.announcement.special ? 'special' : 'attack');
   battleState.phaseRemaining = payload.counterDuration / 2;
@@ -463,7 +487,7 @@ function resolveBossCounter() {
 
 function resolveBattleSequenceStep() {
   const payload = battleState.payload;
-  if (!payload || !battleState.resolving) return;
+  if (!battleState.resolving || (!payload && battleState.phase !== 'victoryCelebration')) return;
   switch (battleState.phase) {
     case 'playerWindup':
       applyBattleActionImpact();
@@ -471,28 +495,43 @@ function resolveBattleSequenceStep() {
       battleState.phaseRemaining = payload.duration / 2;
       break;
     case 'playerRecovery':
+      battleState.phase = 'playerRead';
+      battleState.phaseRemaining = Math.max(0, (payload.actionIndex === 1 ? BATTLE_MESSAGE_SECONDS.special : BATTLE_MESSAGE_SECONDS.action) - payload.duration / 2);
+      break;
+    case 'playerRead':
       if (payload.phaseDialogue) {
         battleState.message = payload.phaseDialogue;
         payload.phaseDialogue = null;
         battleState.phase = 'phaseDialogue';
-        battleState.phaseRemaining = 1.4;
+        battleState.phaseRemaining = BATTLE_MESSAGE_SECONDS.phase;
       } else beginBossCounter();
       break;
     case 'phaseDialogue':
       beginBossCounter();
+      break;
+    case 'bossAnnouncement':
+      startBossWindup();
       break;
     case 'bossWindup':
       resolveBossCounter();
       battleState.phase = 'bossRecovery';
       battleState.phaseRemaining = Math.max(payload.counterDuration / 2,
         activePlayer.lives <= 0 && partner.lives <= 0 ? battleAnimationDuration(activePlayer, 'death') : 0);
+      payload.recoveryDuration = battleState.phaseRemaining;
       break;
     case 'bossRecovery':
+      battleState.phase = 'bossRead';
+      battleState.phaseRemaining = Math.max(0, (payload.announcement.special ? BATTLE_MESSAGE_SECONDS.special : BATTLE_MESSAGE_SECONDS.action) - payload.recoveryDuration);
+      break;
+    case 'bossRead':
     case 'turnPause':
       advanceBattleTurn(battleState.message);
       break;
     case 'bossDeath':
       finishBossBattle();
+      break;
+    case 'victoryCelebration':
+      showEndingCinematic();
       break;
   }
 }
@@ -511,7 +550,7 @@ function performBattleAction() {
   if (actionIndex === 1) actorEntity.specialUses--;
   if (actionIndex === 2) actorEntity.items--;
   const animation = actionIndex === 0 ? 'attack' : actionIndex === 3 ? 'guard' : 'special';
-  const duration = battleAnimationDuration(actorEntity, animation);
+  const duration = actionIndex === 2 ? 1 : battleAnimationDuration(actorEntity, animation);
   animateBattleActor(actorEntity, animation, duration);
   battleState.resolving = true;
   battleState.phase = 'playerWindup';
@@ -531,18 +570,32 @@ function performBattleAction() {
     : `${actorEntity.id === 'alex' ? 'Alex' : 'Coline'} prépare son action.`;
 }
 
+// Offensive bounds calibrated to the visible melee sprites (62 x 80 at standing size).
+function getMeleeHitbox(actor) {
+  const isAlex = actor.id === 'alex';
+  const centerX = actor.positionX + actor.width / 2;
+  const scaleY = (actor.height + 8) / 80;
+  const reach = (actor.width + 20) * (isAlex ? 65 : 90) / 190;
+  const top = isAlex ? 4 : 24;
+  const bottom = isAlex ? 39 : 47;
+  return {
+    positionX: actor.direction < 0 ? centerX - reach : centerX,
+    positionY: actor.positionY - 8 + top * scaleY,
+    width: reach,
+    height: (bottom - top) * scaleY,
+  };
+}
+
 function applyMeleeAttack() {
   if (activePlayer.state !== 'melee' || activePlayer.attack > 0.28 || activePlayer.attack < 0.12) return;
   if (!Array.isArray(activePlayer.meleeHitIds)) activePlayer.meleeHitIds = [];
+  const hitbox = getMeleeHitbox(activePlayer);
+  const playerCenterX = activePlayer.positionX + activePlayer.width / 2;
   for (let enemyActor of enemies) {
     if (enemyActor.health <= 0 || activePlayer.meleeHitIds.includes(enemyActor)) continue;
-    let enemyCenterX = enemyActor.positionX + enemyActor.width / 2;
-    let playerCenterX = activePlayer.positionX + activePlayer.width / 2;
-    let horizontalDistance = enemyCenterX - playerCenterX;
-    let isInFront = activePlayer.direction > 0 ? horizontalDistance >= -10 : horizontalDistance <= 10;
-    let isWithinHorizontalRange = Math.abs(horizontalDistance) <= 110;
-    let verticalDistance = enemyActor.positionY + enemyActor.height / 2 - (activePlayer.positionY + activePlayer.height / 2);
-    if (!isInFront || !isWithinHorizontalRange || Math.abs(verticalDistance) > 100) continue;
+    const enemyCenterX = enemyActor.positionX + enemyActor.width / 2;
+    if ((enemyCenterX - playerCenterX) * activePlayer.direction < 0) continue;
+    if (!rectanglesOverlap(hitbox, enemyActor)) continue;
     activePlayer.meleeHitIds.push(enemyActor);
     damageEnemy(enemyActor, 2);
   }
@@ -634,7 +687,6 @@ function updateGame(deltaTime) {
     actorEntity.attack = Math.max(0, actorEntity.attack - deltaTime);
     actorEntity.animationTime += deltaTime;
   }
-  applyMeleeAttack();
   let wantsCrouch = heldKeys.has('s') || heldKeys.has('arrowdown');
   if (wantsCrouch && activePlayer.isGrounded && !activePlayer.isCrouching) {
     activePlayer.positionY += activePlayer.standingHeight - activePlayer.crouchingHeight;
@@ -650,6 +702,7 @@ function updateGame(deltaTime) {
     (heldKeys.has('arrowleft') || heldKeys.has('q') ? 1 : 0);
   activePlayer.velocityX = movementDirection * 250;
   if (activePlayer.velocityX) activePlayer.direction = Math.sign(activePlayer.velocityX);
+  applyMeleeAttack();
   if ((pressedKeys.has(' ') || pressedKeys.has('arrowup') || pressedKeys.has('z')) && activePlayer.jumpsRemaining > 0) {
     let isDoubleJump = activePlayer.jumpsRemaining === 1;
     activePlayer.jumpsRemaining--;
@@ -707,7 +760,7 @@ function updateGame(deltaTime) {
     if (projectile.hostile) {
       for (let actorEntity of [activePlayer, partner].filter(Boolean))
         if (actorEntity.lives > 0 && rectanglesOverlap(projectile, actorEntity)) {
-          emitGameEvent('common.projectile-impact', {effect: 'impact', x: projectile.positionX+projectile.width/2, y: projectile.positionY+projectile.height/2});
+          emitGameEvent('common.projectile-impact', {effect: actorEntity.invulnerabilityTime > 0 ? 'impact' : undefined, x: projectile.positionX+projectile.width/2, y: projectile.positionY+projectile.height/2});
           let projectileDamage = Number.isFinite(projectile.damage) && projectile.damage > 0 ? projectile.damage : 0.5;
           damagePlayer(actorEntity, projectileDamage);
           if (mode !== 'play') return;

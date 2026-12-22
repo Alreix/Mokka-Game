@@ -11,7 +11,10 @@ manifest = json.loads((root / 'integration/audio-manifest.json').read_text(encod
 for group, ext in [('music', '.ogg'), ('sfx', '.wav')]:
     for key, entry in manifest[group].items():
         path = Path(entry['path'])
-        if path.is_absolute() or '..' in path.parts or path.suffix != ext or tuple(path.parts[:2]) != ('assets', 'audio') or 'voices' in path.parts:
+        if path.is_absolute() or '..' in path.parts or 'voices' in path.parts or not (
+            (tuple(path.parts[:2]) == ('assets', 'audio') and path.suffix == ext) or
+            (tuple(path.parts[:3]) == ('assets', 'cutscenes', group) and path.suffix == '.ogg' and key.startswith(('cutscene-', 'cutscene.')))
+        ):
             raise ValueError(f'Invalid local path for {key}: {path}')
         if not (root / path).is_file():
             raise FileNotFoundError(path)

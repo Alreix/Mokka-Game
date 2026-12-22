@@ -14,7 +14,7 @@ function make(dir){
   return run;
 }
 const old=make(baseline),updated=make(root);
-const snapshot=`JSON.stringify({currentLevelIndex,activePlayer,partner,enemies,heartPickups,platforms,projectiles:projectiles.map(({sourceId,...p})=>p),particles,checkpoint,mode,bossPhase,bossShieldActive,battleState,levelElapsed,worldWidth,cameraOffset})`;
+const snapshot=`JSON.stringify({currentLevelIndex,activePlayer,partner,enemies,heartPickups,platforms,projectiles:projectiles.map(({sourceId,...p})=>p),particles:particles.map(({visualEffect,visualSource,...p})=>p),checkpoint,mode,bossPhase,bossShieldActive,battleState,levelElapsed,worldWidth,cameraOffset})`;
 function test(code,label){old(code);updated(code);assert.deepEqual(JSON.parse(updated(snapshot)),JSON.parse(old(snapshot)),label);console.log('PASS '+label)}
 for(let i=0;i<4;i++){
  test(`startLevel(${i})`,'initial layout '+(i+1));

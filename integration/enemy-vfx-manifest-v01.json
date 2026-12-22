@@ -449,36 +449,33 @@
       "framePolicy": "Use the strong frames during the real active state. Appearance/fade are cosmetic outside it, never prolong the real attack."
     },
     "vr": {
-      "path": "assets/effects/enemies/vr/attack-v01.png",
-      "frames": 4,
-      "frameWidth": 726,
-      "frameHeight": 56,
+      "path": "assets/effects/enemies/vr/energy-orb-v01.png",
+      "frames": 6,
+      "frameWidth": 128,
+      "frameHeight": 85,
       "artBoundsAlpha16": [
-        2,
-        2,
-        723,
-        54
+        5,
+        6,
+        126,
+        73
       ],
-      "bytes": 183015,
-      "decodedRGBABytes": 650496,
+      "bytes": 99020,
+      "decodedRGBABytes": 261120,
       "level": 3,
-      "title": "Onde VR horizontale",
+      "title": "VR energy orb",
       "kind": "projectile",
       "playback": "loop",
       "fps": 12,
       "anchor": "projectile-center",
       "anchorNormalized": [
-        0.4993,
+        0.79,
         0.5
       ],
       "direction": "horizontal",
       "source": [
-        "assets/levels/3/effects/vr-wave-01-v01.png",
-        "assets/levels/3/effects/vr-wave-02-v01.png",
-        "assets/levels/3/effects/vr-wave-03-v01.png",
-        "assets/levels/3/effects/vr-wave-04-v01.png"
+        "Original VR energy orb artwork"
       ],
-      "reusedLevel3Frames": true,
+      "reusedLevel3Frames": false,
       "timingReferenceAudioSeconds": {
         "windup": 0.72,
         "attack": 0.44
@@ -496,14 +493,7 @@
         "frameWidth": 240,
         "frameHeight": 240,
         "source": "corrected"
-      },
-      "activeFrameIndices0Based": [
-        1,
-        2
-      ],
-      "appearanceFrame0Based": 0,
-      "fadeFrame0Based": 3,
-      "framePolicy": "Use the strong frames during the real active state. Appearance/fade are cosmetic outside it, never prolong the real attack."
+      }
     },
     "hacker": {
       "path": "assets/effects/enemies/hacker/attack-v01.png",
