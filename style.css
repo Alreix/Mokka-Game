@@ -159,7 +159,6 @@ button:disabled {
   display: grid;
   gap: clamp(5px, .9vh, 13px);
 }
-.test-level-button { font-weight: 500; color: var(--muted); font-size: .85em; }
 
 /* Shared menus (no Canvas action buttons are replaced). */
 #overlay.message-screen { background-image: linear-gradient(#110d1cd9, #110d1cf5), var(--stars); background-size: cover; background-position: center; }

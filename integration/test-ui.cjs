@@ -72,7 +72,7 @@ run('menu()');
 assert(hasClass('main-menu'));
 assert.equal(all(e=>e.tag==='img')[0].src,'assets/cover.jpg');
 assert.equal(button('Continuer').disabled,true);
-assert.deepEqual(all(e=>e.tag==='button').map(b=>b.textContent),['Nouvelle partie','Continuer','Tester le dernier niveau']);
+assert.deepEqual(all(e=>e.tag==='button').map(b=>b.textContent),['Nouvelle partie','Continuer']);
 assert(all(e=>e.tag==='button').every(b=>b.type==='button'));
 saved.set('moka-level','3'); run('menu()'); assert(!button('Continuer').disabled);
 click('Continuer'); assert(hasClass('message-screen--level-intro')); assert.equal(run('mode'),'transition'); assert.equal(run('currentLevelIndex'),3);

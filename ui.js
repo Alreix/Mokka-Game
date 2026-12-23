@@ -119,11 +119,9 @@ function menu() {
   content.innerHTML = '<span class="eyebrow">Une aventure de Noël</span><h1>LORD MOKA</h1><p>La révolte de MiaouGPT</p><p>Un chat. Une invasion. Deux humains qui voulaient juste passer une soirée tranquille.</p>';
   const continueButton = createButton('Continuer', () => showLevelIntro(getSavedLevel()));
   try { continueButton.disabled = localStorage.getItem('moka-level') === null; } catch { continueButton.disabled = true; }
-  const testLevelButton = createButton('Tester le dernier niveau', () => requestLevelStart(4));
-  testLevelButton.className = 'test-level-button';
   const actions = document.createElement('div');
   actions.className = 'menu-actions';
-  actions.append(createButton('Nouvelle partie', showStory), continueButton, testLevelButton);
+  actions.append(createButton('Nouvelle partie', showStory), continueButton);
   content.append(actions);
   overlay.append(cover, content);
 }
@@ -467,7 +465,7 @@ function showAnimatedCutscene(kind, next) {
   prepareOverlay('cinematic-screen', {intro:'Cinématique du réveillon', outro:'Cinématique de la trêve', post:'Transmission intergalactique'}[kind]);
   clearFeedback();
   stopMusic();
-  globalThis.MOKKA_AUDIO?.setScene('animated-' + kind, {carry:!film.mountVideo && kind === 'outro' ? ['boss.death'] : []});
+  globalThis.MOKKA_AUDIO?.setScene('animated-' + kind, {carry:kind === 'outro' ? ['boss.death'] : []});
   document.documentElement.classList.add('cinematic-active');
   document.body.classList.add('cinematic-active');
   let handle = null;
@@ -490,7 +488,7 @@ function showAnimatedCutscene(kind, next) {
     revealCinematicScreen();
   };
   try {
-    handle = (film.mountVideo || film.mount)(overlay, kind, finish, {
+    handle = film.mount(overlay, kind, finish, {
       start: () => playMusic('cutscene-' + kind),
       sync: seconds => globalThis.MOKKA_AUDIO?.syncCutsceneMusic?.('cutscene-' + kind, seconds),
       pause: suspendAudio,
