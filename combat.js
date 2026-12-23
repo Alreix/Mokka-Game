@@ -155,7 +155,7 @@ function damageEnemy(enemyActor, damageAmount) {
 // Trigger the active character's special attack.
 function activateSpecialPower() {
   if (activePlayer.cooldown > 0) return;
-  activePlayer.cooldown = 20;
+  activePlayer.cooldown = SPECIAL_POWER_COOLDOWN;
   activePlayer.attack = 0.6;
   activePlayer.state = 'special';
   activePlayer.animationTime = 0;

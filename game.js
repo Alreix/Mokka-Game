@@ -394,7 +394,7 @@ function applyBattleActionImpact() {
     }
     const baseDamage = actorEntity.id === 'alex' ? 5 : 4;
     const damage = payload.actionIndex === 1
-      ? (bossShieldActive ? 6 : 7)
+      ? (bossShieldActive ? 4 : 5)
       : (bossShieldActive ? 2 : baseDamage);
     damageEnemy(boss, damage);
     boss.health = Math.max(0, boss.health);

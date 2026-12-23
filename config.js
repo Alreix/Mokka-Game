@@ -1,3 +1,4 @@
+const SPECIAL_POWER_COOLDOWN = 15; // Platform hero special recharge, in seconds.
 // Canvas and viewport setup.
 const canvas = document.querySelector('#game'),
   context = canvas.getContext('2d'),
