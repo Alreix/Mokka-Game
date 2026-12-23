@@ -1143,7 +1143,7 @@ function renderGame() {
   if(layersReady) mokkaLayer(layers[4]);
   // Render the gesture above foreground scenery, independently of attack state and blink.
   if (mode === 'play' && activePlayer?.id === 'alex' && activePlayer.lives > 0) {
-    const elapsed = 20 - activePlayer.cooldown;
+    const elapsed = SPECIAL_POWER_COOLDOWN - activePlayer.cooldown;
     if (elapsed >= 0 && elapsed < 1.2) {
       drawAlexWristGesture(activePlayer.positionX - cameraOffset + activePlayer.width * (activePlayer.direction < 0 ? -.60 : 1.60),
         activePlayer.positionY + activePlayer.height * .45, activePlayer.height * 1.35 * .70 * .80, elapsed / 1.2, activePlayer.direction);
