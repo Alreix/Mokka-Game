@@ -477,5 +477,47 @@
     });
     return {cleanup(){clearTimeout(loadTimer);stop();}};
   }
-  globalThis.MOKKA_CUTSCENES={mount,preload,paint,sample,cues,duration:DURATION,durationFor};
+  // Local MP4s carry their own soundtrack. Keep the original renderer as a fallback.
+  const videos={intro:'Mokka-01-Prologue-V10.mp4',outro:'Mokka-02-Epilogue-V10.mp4',post:'Mokka-03-Transmission-V10.mp4'};
+  function mountVideo(host,kind,onFinish,controls={}){
+    const doc=host.ownerDocument, video=doc.createElement('video'), bar=doc.createElement('div');
+    const pause=doc.createElement('button'), skip=doc.createElement('button'), status=doc.createElement('span');
+    if(typeof video.play!=='function'||!videos[kind])return mount(host,kind,onFinish,controls);
+    host.classList.add('mokka-film');
+    video.className='mokka-film-canvas';video.playsInline=true;video.preload='auto';
+    video.setAttribute('aria-label','Cinématique');
+    status.className='mokka-film-status';status.setAttribute('aria-live','polite');
+    status.textContent='Chargement de la cinématique…';
+    bar.className='mokka-film-controls';pause.type=skip.type='button';
+    pause.textContent='Pause';skip.textContent='Passer la scène';
+    bar.append(status,pause,skip);host.append(video,bar);
+    let disposed=false, fallback=null, timer=null, generation=0, wantsPlay=true;
+    function stop(){
+      if(disposed)return;disposed=true;generation++;clearTimeout(timer);
+      window.removeEventListener('keydown',key,true);window.removeEventListener('blur',blur);
+      video.pause();video.removeAttribute('src');video.load();video.remove();bar.remove();host.classList.remove('mokka-film');
+    }
+    function finish(){if(disposed)return;stop();onFinish();}
+    function fail(){if(disposed)return;stop();fallback=mount(host,kind,onFinish,controls);}
+    function play(){
+      const attempt=++generation;wantsPlay=true;pause.textContent='Pause';clearTimeout(timer);timer=setTimeout(fail,8000);
+      const stats=globalThis.MOKKA_AUDIO?.stats?.();
+      video.volume=Math.max(0,Math.min(1,stats?.mix?.master??1));video.muted=!!stats?.muted;
+      try{Promise.resolve(video.play()).catch(()=>{
+        if(disposed||attempt!==generation)return;
+        clearTimeout(timer);wantsPlay=false;pause.textContent='Lire';status.textContent='Appuyez sur Lire pour démarrer la vidéo.';
+      });}catch{fail();}
+    }
+    function hold(){generation++;clearTimeout(timer);wantsPlay=false;video.pause();pause.textContent='Reprendre';}
+    function toggle(){if(disposed)return;if(wantsPlay)hold();else play();}
+    function key(ev){if(disposed||!['Escape',' '].includes(ev.key))return;if(ev.key===' '&&ev.target instanceof HTMLButtonElement)return;ev.preventDefault();ev.stopImmediatePropagation();if(ev.repeat)return;if(ev.key==='Escape')finish();else toggle();}
+    function blur(){if(!disposed&&wantsPlay)hold();}
+    video.addEventListener('playing',()=>{if(disposed)return;clearTimeout(timer);status.textContent='Cinématique en cours';});
+    video.addEventListener('ended',finish);video.addEventListener('error',fail);
+    pause.addEventListener('click',toggle);skip.addEventListener('click',finish);
+    window.addEventListener('keydown',key,true);window.addEventListener('blur',blur);
+    video.src=new URL('video/'+videos[kind],root).href;play();
+    return {cleanup(){stop();fallback?.cleanup();}};
+  }
+  globalThis.MOKKA_CUTSCENES={mount,mountVideo,preload,paint,sample,cues,duration:DURATION,durationFor};
 })();

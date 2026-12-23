@@ -467,7 +467,7 @@ function showAnimatedCutscene(kind, next) {
   prepareOverlay('cinematic-screen', {intro:'Cinématique du réveillon', outro:'Cinématique de la trêve', post:'Transmission intergalactique'}[kind]);
   clearFeedback();
   stopMusic();
-  globalThis.MOKKA_AUDIO?.setScene('animated-' + kind, {carry:kind === 'outro' ? ['boss.death'] : []});
+  globalThis.MOKKA_AUDIO?.setScene('animated-' + kind, {carry:!film.mountVideo && kind === 'outro' ? ['boss.death'] : []});
   document.documentElement.classList.add('cinematic-active');
   document.body.classList.add('cinematic-active');
   let handle = null;
@@ -490,7 +490,7 @@ function showAnimatedCutscene(kind, next) {
     revealCinematicScreen();
   };
   try {
-    handle = film.mount(overlay, kind, finish, {
+    handle = (film.mountVideo || film.mount)(overlay, kind, finish, {
       start: () => playMusic('cutscene-' + kind),
       sync: seconds => globalThis.MOKKA_AUDIO?.syncCutsceneMusic?.('cutscene-' + kind, seconds),
       pause: suspendAudio,
