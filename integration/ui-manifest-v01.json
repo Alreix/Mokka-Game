@@ -1,0 +1,671 @@
+{
+  "version": "v01",
+  "referenceCommit": "957e05640bc2a7724025a57a02d153858e874941",
+  "viewport": [
+    960,
+    540
+  ],
+  "textures": {
+    "common/panel": {
+      "path": "assets/ui/common/panel.png",
+      "sourceAtlas": "07b725de-4e0d-435b-a3b2-4aad5b1ae5d9",
+      "cell": 1,
+      "cropBoxInCell": [
+        32,
+        137,
+        376,
+        313
+      ],
+      "kind": "panel",
+      "recommendedLogicalPixels": null,
+      "sliceSourcePixels": 36,
+      "sliceDestinationPixels": 8,
+      "note": "nine-slice",
+      "width": 344,
+      "height": 176,
+      "bytes": 55319,
+      "decodedRGBABytes": 242176
+    },
+    "hud/hud-panel": {
+      "path": "assets/ui/hud/hud-panel.png",
+      "sourceAtlas": "07b725de-4e0d-435b-a3b2-4aad5b1ae5d9",
+      "cell": 2,
+      "cropBoxInCell": [
+        24,
+        137,
+        368,
+        313
+      ],
+      "kind": "panel",
+      "recommendedLogicalPixels": null,
+      "sliceSourcePixels": 36,
+      "sliceDestinationPixels": 8,
+      "note": "nine-slice",
+      "width": 344,
+      "height": 176,
+      "bytes": 53570,
+      "decodedRGBABytes": 242176
+    },
+    "hud/enemy-nameplate": {
+      "path": "assets/ui/hud/enemy-nameplate.png",
+      "sourceAtlas": "07b725de-4e0d-435b-a3b2-4aad5b1ae5d9",
+      "cell": 3,
+      "cropBoxInCell": [
+        16,
+        137,
+        360,
+        312
+      ],
+      "kind": "panel",
+      "recommendedLogicalPixels": null,
+      "sliceSourcePixels": 36,
+      "sliceDestinationPixels": 8,
+      "note": "nine-slice",
+      "width": 344,
+      "height": 175,
+      "bytes": 50110,
+      "decodedRGBABytes": 240800
+    },
+    "hud/elite-nameplate": {
+      "path": "assets/ui/hud/elite-nameplate.png",
+      "sourceAtlas": "07b725de-4e0d-435b-a3b2-4aad5b1ae5d9",
+      "cell": 4,
+      "cropBoxInCell": [
+        9,
+        137,
+        353,
+        312
+      ],
+      "kind": "panel",
+      "recommendedLogicalPixels": null,
+      "sliceSourcePixels": 36,
+      "sliceDestinationPixels": 8,
+      "note": "nine-slice",
+      "width": 344,
+      "height": 175,
+      "bytes": 55851,
+      "decodedRGBABytes": 240800
+    },
+    "battle/battle-panel": {
+      "path": "assets/ui/battle/battle-panel.png",
+      "sourceAtlas": "07b725de-4e0d-435b-a3b2-4aad5b1ae5d9",
+      "cell": 5,
+      "cropBoxInCell": [
+        29,
+        84,
+        378,
+        255
+      ],
+      "kind": "panel",
+      "recommendedLogicalPixels": null,
+      "sliceSourcePixels": 36,
+      "sliceDestinationPixels": 8,
+      "note": "ornement central à conserver séparément ou choisir common/panel pour étirement",
+      "width": 349,
+      "height": 171,
+      "bytes": 59266,
+      "decodedRGBABytes": 238716
+    },
+    "common/notice-panel": {
+      "path": "assets/ui/common/notice-panel.png",
+      "sourceAtlas": "07b725de-4e0d-435b-a3b2-4aad5b1ae5d9",
+      "cell": 6,
+      "cropBoxInCell": [
+        25,
+        85,
+        370,
+        255
+      ],
+      "kind": "panel",
+      "recommendedLogicalPixels": null,
+      "sliceSourcePixels": 36,
+      "sliceDestinationPixels": 8,
+      "note": "nine-slice",
+      "width": 345,
+      "height": 170,
+      "bytes": 53671,
+      "decodedRGBABytes": 234600
+    },
+    "battle/button-selected": {
+      "path": "assets/ui/battle/button-selected.png",
+      "sourceAtlas": "07b725de-4e0d-435b-a3b2-4aad5b1ae5d9",
+      "cell": 7,
+      "cropBoxInCell": [
+        18,
+        85,
+        360,
+        254
+      ],
+      "kind": "panel",
+      "recommendedLogicalPixels": null,
+      "sliceSourcePixels": 36,
+      "sliceDestinationPixels": 8,
+      "note": "nine-slice",
+      "width": 342,
+      "height": 169,
+      "bytes": 55862,
+      "decodedRGBABytes": 231192
+    },
+    "battle/button-disabled": {
+      "path": "assets/ui/battle/button-disabled.png",
+      "sourceAtlas": "07b725de-4e0d-435b-a3b2-4aad5b1ae5d9",
+      "cell": 8,
+      "cropBoxInCell": [
+        9,
+        85,
+        354,
+        254
+      ],
+      "kind": "panel",
+      "recommendedLogicalPixels": null,
+      "sliceSourcePixels": 36,
+      "sliceDestinationPixels": 8,
+      "note": "nine-slice",
+      "width": 345,
+      "height": 169,
+      "bytes": 50221,
+      "decodedRGBABytes": 233220
+    },
+    "battle/button-normal": {
+      "path": "assets/ui/battle/button-normal.png",
+      "sourceAtlas": "07b725de-4e0d-435b-a3b2-4aad5b1ae5d9",
+      "cell": 9,
+      "cropBoxInCell": [
+        31,
+        32,
+        376,
+        188
+      ],
+      "kind": "panel",
+      "recommendedLogicalPixels": null,
+      "sliceSourcePixels": 36,
+      "sliceDestinationPixels": 8,
+      "note": "nine-slice",
+      "width": 345,
+      "height": 156,
+      "bytes": 49960,
+      "decodedRGBABytes": 215280
+    },
+    "battle/turn-alex": {
+      "path": "assets/ui/battle/turn-alex.png",
+      "sourceAtlas": "07b725de-4e0d-435b-a3b2-4aad5b1ae5d9",
+      "cell": 10,
+      "cropBoxInCell": [
+        25,
+        30,
+        368,
+        188
+      ],
+      "kind": "panel",
+      "recommendedLogicalPixels": null,
+      "sliceSourcePixels": 36,
+      "sliceDestinationPixels": 8,
+      "note": "nine-slice",
+      "width": 343,
+      "height": 158,
+      "bytes": 50285,
+      "decodedRGBABytes": 216776
+    },
+    "battle/turn-coline": {
+      "path": "assets/ui/battle/turn-coline.png",
+      "sourceAtlas": "07b725de-4e0d-435b-a3b2-4aad5b1ae5d9",
+      "cell": 11,
+      "cropBoxInCell": [
+        16,
+        30,
+        360,
+        188
+      ],
+      "kind": "panel",
+      "recommendedLogicalPixels": null,
+      "sliceSourcePixels": 36,
+      "sliceDestinationPixels": 8,
+      "note": "nine-slice",
+      "width": 344,
+      "height": 158,
+      "bytes": 51930,
+      "decodedRGBABytes": 217408
+    },
+    "battle/turn-resolving": {
+      "path": "assets/ui/battle/turn-resolving.png",
+      "sourceAtlas": "07b725de-4e0d-435b-a3b2-4aad5b1ae5d9",
+      "cell": 12,
+      "cropBoxInCell": [
+        8,
+        30,
+        354,
+        188
+      ],
+      "kind": "panel",
+      "recommendedLogicalPixels": null,
+      "sliceSourcePixels": 36,
+      "sliceDestinationPixels": 8,
+      "note": "nine-slice",
+      "width": 346,
+      "height": 158,
+      "bytes": 47423,
+      "decodedRGBABytes": 218672
+    },
+    "hud/heart-full": {
+      "path": "assets/ui/hud/heart-full.png",
+      "sourceAtlas": "77bfa7ca-4ccd-473c-acc4-fd82f2254906",
+      "cell": 1,
+      "cropBoxInCell": [
+        72,
+        84,
+        283,
+        282
+      ],
+      "kind": "icon",
+      "recommendedLogicalPixels": [
+        16,
+        16
+      ],
+      "width": 48,
+      "height": 45,
+      "bytes": 3084,
+      "decodedRGBABytes": 8640
+    },
+    "hud/heart-empty": {
+      "path": "assets/ui/hud/heart-empty.png",
+      "sourceAtlas": "77bfa7ca-4ccd-473c-acc4-fd82f2254906",
+      "cell": 2,
+      "cropBoxInCell": [
+        57,
+        85,
+        268,
+        282
+      ],
+      "kind": "icon",
+      "recommendedLogicalPixels": [
+        16,
+        16
+      ],
+      "width": 48,
+      "height": 45,
+      "bytes": 3540,
+      "decodedRGBABytes": 8640
+    },
+    "hud/power-cooldown": {
+      "path": "assets/ui/hud/power-cooldown.png",
+      "sourceAtlas": "77bfa7ca-4ccd-473c-acc4-fd82f2254906",
+      "cell": 3,
+      "cropBoxInCell": [
+        41,
+        82,
+        267,
+        278
+      ],
+      "kind": "icon",
+      "recommendedLogicalPixels": [
+        38,
+        38
+      ],
+      "width": 114,
+      "height": 99,
+      "bytes": 15784,
+      "decodedRGBABytes": 45144
+    },
+    "hud/power-ready": {
+      "path": "assets/ui/hud/power-ready.png",
+      "sourceAtlas": "77bfa7ca-4ccd-473c-acc4-fd82f2254906",
+      "cell": 4,
+      "cropBoxInCell": [
+        29,
+        82,
+        254,
+        278
+      ],
+      "kind": "icon",
+      "recommendedLogicalPixels": [
+        38,
+        38
+      ],
+      "width": 114,
+      "height": 99,
+      "bytes": 15523,
+      "decodedRGBABytes": 45144
+    },
+    "hud/skull": {
+      "path": "assets/ui/hud/skull.png",
+      "sourceAtlas": "77bfa7ca-4ccd-473c-acc4-fd82f2254906",
+      "cell": 5,
+      "cropBoxInCell": [
+        88,
+        79,
+        262,
+        257
+      ],
+      "kind": "icon",
+      "recommendedLogicalPixels": [
+        38,
+        38
+      ],
+      "width": 111,
+      "height": 114,
+      "bytes": 16472,
+      "decodedRGBABytes": 50616
+    },
+    "hud/selection-chevron": {
+      "path": "assets/ui/hud/selection-chevron.png",
+      "sourceAtlas": "77bfa7ca-4ccd-473c-acc4-fd82f2254906",
+      "cell": 6,
+      "cropBoxInCell": [
+        98,
+        71,
+        239,
+        263
+      ],
+      "kind": "icon",
+      "recommendedLogicalPixels": [
+        38,
+        38
+      ],
+      "width": 84,
+      "height": 114,
+      "bytes": 12900,
+      "decodedRGBABytes": 38304
+    },
+    "battle/shield": {
+      "path": "assets/ui/battle/shield.png",
+      "sourceAtlas": "77bfa7ca-4ccd-473c-acc4-fd82f2254906",
+      "cell": 7,
+      "cropBoxInCell": [
+        53,
+        61,
+        256,
+        280
+      ],
+      "kind": "icon",
+      "recommendedLogicalPixels": [
+        38,
+        38
+      ],
+      "width": 105,
+      "height": 113,
+      "bytes": 16143,
+      "decodedRGBABytes": 47460
+    },
+    "battle/shield-broken": {
+      "path": "assets/ui/battle/shield-broken.png",
+      "sourceAtlas": "77bfa7ca-4ccd-473c-acc4-fd82f2254906",
+      "cell": 8,
+      "cropBoxInCell": [
+        39,
+        61,
+        238,
+        271
+      ],
+      "kind": "icon",
+      "recommendedLogicalPixels": [
+        38,
+        38
+      ],
+      "width": 108,
+      "height": 114,
+      "bytes": 17340,
+      "decodedRGBABytes": 49248
+    },
+    "battle/stun-stars": {
+      "path": "assets/ui/battle/stun-stars.png",
+      "sourceAtlas": "77bfa7ca-4ccd-473c-acc4-fd82f2254906",
+      "cell": 9,
+      "cropBoxInCell": [
+        53,
+        49,
+        288,
+        245
+      ],
+      "kind": "icon",
+      "recommendedLogicalPixels": [
+        38,
+        38
+      ],
+      "width": 170,
+      "height": 142,
+      "bytes": 25878,
+      "decodedRGBABytes": 96560
+    },
+    "common/health-kit-icon": {
+      "path": "assets/ui/common/health-kit-icon.png",
+      "sourceAtlas": "77bfa7ca-4ccd-473c-acc4-fd82f2254906",
+      "cell": 10,
+      "cropBoxInCell": [
+        53,
+        49,
+        269,
+        248
+      ],
+      "kind": "icon",
+      "recommendedLogicalPixels": [
+        38,
+        38
+      ],
+      "width": 114,
+      "height": 105,
+      "bytes": 13974,
+      "decodedRGBABytes": 47880
+    },
+    "battle/attack-icon": {
+      "path": "assets/ui/battle/attack-icon.png",
+      "sourceAtlas": "77bfa7ca-4ccd-473c-acc4-fd82f2254906",
+      "cell": 11,
+      "cropBoxInCell": [
+        47,
+        54,
+        253,
+        257
+      ],
+      "kind": "icon",
+      "recommendedLogicalPixels": [
+        38,
+        38
+      ],
+      "width": 113,
+      "height": 111,
+      "bytes": 17433,
+      "decodedRGBABytes": 50172
+    },
+    "battle/defend-icon": {
+      "path": "assets/ui/battle/defend-icon.png",
+      "sourceAtlas": "77bfa7ca-4ccd-473c-acc4-fd82f2254906",
+      "cell": 12,
+      "cropBoxInCell": [
+        62,
+        64,
+        230,
+        250
+      ],
+      "kind": "icon",
+      "recommendedLogicalPixels": [
+        38,
+        38
+      ],
+      "width": 102,
+      "height": 113,
+      "bytes": 15186,
+      "decodedRGBABytes": 46104
+    },
+    "battle/crown": {
+      "path": "assets/ui/battle/crown.png",
+      "sourceAtlas": "77bfa7ca-4ccd-473c-acc4-fd82f2254906",
+      "cell": 13,
+      "cropBoxInCell": [
+        56,
+        49,
+        292,
+        234
+      ],
+      "kind": "icon",
+      "recommendedLogicalPixels": [
+        38,
+        38
+      ],
+      "width": 114,
+      "height": 89,
+      "bytes": 14259,
+      "decodedRGBABytes": 40584
+    },
+    "battle/glitch-paw": {
+      "path": "assets/ui/battle/glitch-paw.png",
+      "sourceAtlas": "77bfa7ca-4ccd-473c-acc4-fd82f2254906",
+      "cell": 14,
+      "cropBoxInCell": [
+        45,
+        48,
+        275,
+        234
+      ],
+      "kind": "icon",
+      "recommendedLogicalPixels": [
+        38,
+        38
+      ],
+      "width": 171,
+      "height": 138,
+      "bytes": 30360,
+      "decodedRGBABytes": 94392
+    },
+    "battle/rage-paw": {
+      "path": "assets/ui/battle/rage-paw.png",
+      "sourceAtlas": "77bfa7ca-4ccd-473c-acc4-fd82f2254906",
+      "cell": 15,
+      "cropBoxInCell": [
+        33,
+        6,
+        263,
+        260
+      ],
+      "kind": "icon",
+      "recommendedLogicalPixels": [
+        38,
+        38
+      ],
+      "width": 102,
+      "height": 113,
+      "bytes": 17375,
+      "decodedRGBABytes": 46104
+    },
+    "hud/warning": {
+      "path": "assets/ui/hud/warning.png",
+      "sourceAtlas": "77bfa7ca-4ccd-473c-acc4-fd82f2254906",
+      "cell": 16,
+      "cropBoxInCell": [
+        39,
+        47,
+        245,
+        237
+      ],
+      "kind": "icon",
+      "recommendedLogicalPixels": [
+        38,
+        38
+      ],
+      "width": 114,
+      "height": 105,
+      "bytes": 13094,
+      "decodedRGBABytes": 47880
+    },
+    "menu/starfield": {
+      "path": "assets/ui/menu/starfield.webp",
+      "kind": "background",
+      "sourceAtlas": "a953485e-1195-4e51-8a1c-070334509ba8",
+      "recommendedLogicalPixels": [
+        960,
+        540
+      ],
+      "width": 1672,
+      "height": 941,
+      "bytes": 418478,
+      "decodedRGBABytes": 6293408
+    },
+    "cinematics/dedication": {
+      "path": "assets/ui/cinematics/dedication.webp",
+      "kind": "background",
+      "sourceAtlas": "5e58a95a-ea50-44e2-a725-6baedc1c4350",
+      "recommendedLogicalPixels": [
+        960,
+        540
+      ],
+      "width": 1672,
+      "height": 941,
+      "bytes": 1019094,
+      "decodedRGBABytes": 6293408
+    }
+  },
+  "notes": [
+    "UI issue des quatre planches locales générées ; pas encore raccordée au jeu.",
+    "Ne pas remplacer les cœurs HUD par la valise de soin."
+  ],
+  "imageOptimizationRevision": "v01-2026-12-21",
+  "imageOptimizationManifest": "integration/image-optimization-manifest-v01.json",
+  "status": "Textures seules, non intégrées ; contrat UI dev conservé.",
+  "canvasLayout": {
+    "hud": [
+      0,
+      0,
+      960,
+      66
+    ],
+    "notice": [
+      60,
+      77,
+      840,
+      38
+    ],
+    "boss": [
+      20,
+      20,
+      540,
+      105
+    ],
+    "announcement": [
+      20,
+      135,
+      540,
+      60
+    ],
+    "actions": [
+      20,
+      320,
+      565,
+      215
+    ],
+    "team": [
+      600,
+      320,
+      345,
+      215
+    ],
+    "buttons": [
+      [
+        34,
+        427,
+        235,
+        34
+      ],
+      [
+        302,
+        427,
+        235,
+        34
+      ],
+      [
+        34,
+        462,
+        235,
+        34
+      ],
+      [
+        302,
+        462,
+        235,
+        34
+      ]
+    ],
+    "heartLogicalSize": [
+      16,
+      16
+    ]
+  }
+}

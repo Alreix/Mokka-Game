@@ -1,25 +1,46 @@
-/* Base layout and controls */
-* {
-  box-sizing: border-box;
+/* LORD MOKA — responsive HTML interface. Canvas geometry remains 960 × 540. */
+:root {
+  color-scheme: dark;
+  --void: #100b18;
+  --panel: #1b1429;
+  --ivory: #fff0dc;
+  --muted: #d7c6de;
+  --gold: #ffd18c;
+  --violet: #a68aca;
+  --cyan: #66e4f2;
+  --rose: #eea2cd;
+  --frame: url("assets/ui/common/panel.png");
+  --frame-gold: url("assets/ui/common/notice-panel.png");
+  --button: url("assets/ui/battle/button-normal.png");
+  --button-focus: url("assets/ui/battle/button-selected.png");
+  --button-disabled: url("assets/ui/battle/button-disabled.png");
+  --stars: url("assets/ui/menu/starfield.webp");
 }
+* { box-sizing: border-box; }
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
-  background: #100b18;
-  color: #ffe9f3;
+  background: radial-gradient(ellipse at 50% 30%, #281a38, var(--void) 70%);
+  color: var(--ivory);
   font: 16px system-ui, sans-serif;
 }
 main {
-  width: min(1200px, 100%);
+  /* Grow on 2K displays; fit the available height on ordinary desktop windows. */
+  width: min(100%, 1920px, max(320px, calc((100vh - 68px) * 1.77778)));
+  width: min(100%, 1920px, max(320px, calc((100dvh - 68px) * 1.77778)));
 }
 .game-stage {
   position: relative;
+  box-shadow: 0 0 0 1px #685077, 0 12px 48px #0009;
 }
 canvas {
   display: block;
   width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
   background: #30213f;
   image-rendering: pixelated;
 }
@@ -27,87 +48,140 @@ canvas {
   position: absolute;
   inset: 0;
   display: grid;
-  place-content: center;
   text-align: center;
-  background: #171020f5;
-  padding: 24px;
-  overflow-y: auto;
+  background: #110d1bea;
+  padding: clamp(8px, 2vw, 24px);
+  overflow: auto;
   align-content: safe center;
   justify-items: center;
 }
-#overlay.main-menu {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  overflow-y: auto;
-  place-content: stretch;
-  align-items: center;
-  padding: 0;
-  background: radial-gradient(ellipse at left, #50304e, #100b18 75%);
-}
-.cover-art {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  object-fit: contain;
-  display: block;
-}
-.menu-content {
-  padding: clamp(12px, 4vw, 48px);
-  display: grid;
-  gap: 12px;
+
+/* Nine-slice textures: 36 source pixels per side, scaled independently of text. */
+.menu-content, .message-panel {
+  background: var(--panel);
+  border: 12px solid #755795;
+  border-image: var(--frame) 36 / 12px stretch;
   min-width: 0;
-  overflow-wrap: anywhere;
+  image-rendering: pixelated;
 }
 h1 {
-  font-size: clamp(25px, 5vw, 66px);
-  line-height: 1;
   margin: 0;
-  color: #ffd18c;
-  text-shadow: 3px 4px #a33b73;
+  color: var(--gold);
+  font-size: clamp(25px, min(5vw, 7vh), 66px);
+  line-height: 1.08;
+  letter-spacing: .035em;
+  text-shadow: 2px 3px #55304f;
   overflow-wrap: anywhere;
 }
 p {
-  max-width: 620px;
-  line-height: 1.6;
+  margin: 0;
+  line-height: 1.55;
   white-space: pre-line;
   overflow-wrap: anywhere;
   min-width: 0;
 }
 .eyebrow {
-  color: #e8a9cb;
-  letter-spacing: .18em;
-  font-size: .75rem;
+  color: var(--rose);
+  letter-spacing: .16em;
+  font-size: clamp(.65rem, 1.2vw, .9rem);
   text-transform: uppercase;
 }
 button {
-  background: #a44881;
-  color: white;
-  border: 1px solid #ef99c3;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font: inherit;
+  background: #211a30;
+  color: var(--ivory);
+  border: 9px solid #8a67ac;
+  border-image: var(--button) 36 / 9px stretch;
+  padding: clamp(4px, .7vh, 12px) clamp(9px, 1.5vw, 24px);
+  font: 650 clamp(.82rem, min(1.7vw, 2.4vh), 1.2rem)/1.15 system-ui, sans-serif;
   cursor: pointer;
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
+  image-rendering: pixelated;
 }
-button:hover, button:focus-visible {
-  background: #c15c9b;
-  outline: 2px solid #ffd18c;
+button:not(:disabled):hover, button:not(:disabled):focus-visible {
+  border-image-source: var(--button-focus);
+  background: #252036;
+  color: #fff4d8;
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
+button:not(:disabled):active { background: #3b2b4a; }
 button:disabled {
-  opacity: .4;
+  border-image-source: var(--button-disabled);
+  color: #a99db5;
+  background: #1c1825;
   cursor: default;
 }
-.test-level-button {
-  background: #49365f;
-  border-color: #b7a0d8;
-  font-size: .9rem;
+
+/* Main menu — full original poster, no crop, no replacement of the copy. */
+#overlay.main-menu {
+  grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
+  align-items: center;
+  column-gap: clamp(8px, 2vw, 32px);
+  padding: clamp(8px, 2vw, 28px);
+  background: #100d18 linear-gradient(90deg, #130d1c35, #100c17c9);
+  background-image: linear-gradient(90deg, #120e1c20, #100c17b0), var(--stars);
+  background-position: center;
+  background-size: cover;
 }
+.cover-art {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  object-fit: contain;
+  display: block;
+}
+.menu-content {
+  width: 100%;
+  max-width: 790px;
+  max-height: 100%;
+  overflow: auto;
+  align-content: safe center;
+  padding: clamp(8px, min(2vw, 3vh), 32px);
+  display: grid;
+  gap: clamp(5px, min(1.2vw, 1.6vh), 18px);
+}
+.menu-content p:first-of-type {
+  color: var(--cyan);
+  font-size: clamp(.9rem, min(2vw, 2.9vh), 1.45rem);
+  font-weight: 650;
+}
+.menu-content p:nth-of-type(2) {
+  color: var(--muted);
+  font-size: clamp(.8rem, min(1.45vw, 2.1vh), 1.05rem);
+}
+.menu-actions, .message-actions {
+  width: 100%;
+  display: grid;
+  gap: clamp(5px, .9vh, 13px);
+}
+
+/* Shared menus (no Canvas action buttons are replaced). */
+#overlay.message-screen { background-image: linear-gradient(#110d1cd9, #110d1cf5), var(--stars); background-size: cover; background-position: center; }
+.message-panel {
+  width: min(100%, 720px);
+  padding: clamp(10px, min(3vw, 4vh), 40px);
+  display: grid;
+  gap: clamp(8px, 2vh, 24px);
+  justify-items: center;
+}
+.message-panel h1 { font-size: clamp(22px, min(4.5vw, 6vh), 51px); }
+.message-panel p { color: var(--muted); font-size: clamp(.85rem, min(2vw, 2.6vh), 1.2rem); }
+.message-actions { max-width: 390px; }
+.message-screen--victory .message-panel { border-image-source: var(--frame-gold); }
+.message-screen--defeat h1 { color: var(--rose); }
+.message-screen--pause h1, .message-screen--loading h1 { color: var(--cyan); }
 small {
   display: block;
   text-align: center;
-  padding: 10px;
-  color: #cbb5d8;
+  padding: 10px 8px;
+  color: var(--muted);
+  font-size: .8rem;
+  line-height: 1.35;
 }
 
 /* Shared cinematic presentation */
@@ -132,24 +206,10 @@ body.cinematic-active canvas, body.cinematic-active main > small {
   background: #020307;
   isolation: isolate;
 }
-#overlay.cinematic-screen::before, #overlay.cinematic-screen::after {
-  content: '';
-  position: absolute;
-  inset: -20%;
-  pointer-events: none;
-  background-repeat: repeat;
-}
-#overlay.cinematic-screen::before {
-  opacity: .48;
-  background-image: radial-gradient(1px 1px at 12px 25px, #fff, transparent), radial-gradient(1px 1px at 80px 90px, #c8d6ff, transparent), radial-gradient(2px 2px at 150px 50px, #fff4d7, transparent);
-  background-size: 211px 163px;
-  animation: cinematic-stars 65s linear infinite;
-}
-#overlay.cinematic-screen::after {
-  opacity: .27;
-  background-image: radial-gradient(1px 1px at 40px 50px, #fff, transparent), radial-gradient(1px 1px at 150px 130px, #fff, transparent);
-  background-size: 257px 193px;
-  animation: cinematic-stars 100s linear infinite reverse;
+#overlay.cinematic-screen {
+  background-image: linear-gradient(#02030736, #02030790), var(--stars);
+  background-size: cover;
+  background-position: center;
 }
 .cinematic-window {
   position: relative;
@@ -174,12 +234,12 @@ body.cinematic-active canvas, body.cinematic-active main > small {
   margin: 0 0 1.5em;
   font-size: clamp(16px, 2.1vw, 27px);
   line-height: 1.65;
-  text-shadow: 0 0 18px #a55c1640;
+  text-shadow: 0 2px 4px #000, 0 0 18px #a55c1640;
   overflow-wrap: anywhere;
 }
 .cinematic-text--title {
   margin-bottom: .3em;
-  font-size: clamp(38px, 7vw, 82px);
+  font-size: clamp(30px, min(7vw, 10vh), 82px);
   font-weight: 900;
   letter-spacing: .13em;
   line-height: 1.1;
@@ -231,12 +291,14 @@ body.cinematic-active canvas, body.cinematic-active main > small {
 }
 .cinematic-controls button {
   background: #211a20db;
-  border-color: #b89a65;
   color: #f7d99a;
   padding: 9px 16px;
 }
-.cinematic-controls button:hover, .cinematic-controls button:focus-visible {
-  background: #463225;
+#overlay.cinematic-dedication {
+  background-color: #170b1c;
+  background-image: linear-gradient(#160b1c33, #160b1c88), url("assets/ui/cinematics/dedication.webp");
+  background-position: center;
+  background-size: cover;
 }
 .cinematic-dedication-card {
   position: relative;
@@ -245,11 +307,16 @@ body.cinematic-active canvas, body.cinematic-active main > small {
   min-height: 0;
   width: min(900px, calc(100% - 48px));
   margin: auto;
+  max-height: 100%;
+  overflow: auto;
+  padding: clamp(10px, 2vw, 28px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   color: #fff3d8;
+  background: #170d22bf;
+  text-shadow: 0 2px 4px #000;
   animation: cinematic-fade-in 2.5s ease both;
 }
 .cinematic-dedication-card.cinematic-fade-out {
@@ -272,9 +339,6 @@ body.cinematic-active canvas, body.cinematic-active main > small {
 #overlay.cinematic-transmission {
   background: #010604;
 }
-#overlay.cinematic-transmission::before, #overlay.cinematic-transmission::after {
-  display: none;
-}
 .cinematic-terminal {
   position: relative;
   grid-row: 1;
@@ -282,9 +346,12 @@ body.cinematic-active canvas, body.cinematic-active main > small {
   min-height: 0;
   width: min(900px, calc(100% - 48px));
   margin: auto;
+  max-height: 100%;
+  overflow: auto;
+  padding: clamp(10px, 2vw, 28px);
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;
   align-items: flex-start;
   color: #78eb9a;
   font: clamp(15px, 2.2vw, 26px)/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -306,12 +373,11 @@ body.cinematic-active canvas, body.cinematic-active main > small {
 .cinematic-cursor {
   animation: cinematic-blink 1s step-end infinite;
 }
-.cinematic-paused *, .cinematic-paused::before, .cinematic-paused::after {
+.cinematic-paused * {
   animation-play-state: paused !important;
 }
 
 /* Cinematic motion */
-@keyframes cinematic-stars { to { transform: translateY(90px); } }
 @keyframes cinematic-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes cinematic-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes cinematic-blink { 50% { opacity: 0; } }
@@ -319,28 +385,83 @@ body.cinematic-active canvas, body.cinematic-active main > small {
   .cinematic-controls button { font-size: .85rem; padding: 8px 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #overlay.cinematic-screen::before, #overlay.cinematic-screen::after, .cinematic-cursor, .cinematic-dedication-card { animation: none; }
+  .cinematic-cursor, .cinematic-dedication-card, .cinematic-dedication-card.cinematic-fade-out { animation: none; }
   .cinematic-window { mask-image: none; }
-  .cinematic-window--manual { display: flex; align-items: center; justify-content: center; }
-  .cinematic-window--manual .cinematic-crawl { position: static; transform: none; }
-}
-.cover-art {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 50%;
-}
-.menu-content {
-  grid-column: 2;
+  .cinematic-window--manual { display: flex; align-items: safe center; justify-content: center; overflow: auto; }
+  .cinematic-window--manual .cinematic-crawl { position: static; transform: none; margin: auto; padding: 12px 0; }
+  .cinematic-window--manual .cinematic-text { margin: 0; }
 }
 
-/* Keep the portrait and menu controls accessible in short viewports. */
-#overlay.main-menu .cover-art { position: static; width: 100%; max-height: 100%; }
-#overlay.main-menu .menu-content { grid-column: 2; align-content: center; max-height: 100%; overflow-y: auto; }
-@media (max-width: 600px) {
-  #overlay.main-menu { grid-template-columns: 35% minmax(0, 1fr); }
-  #overlay.main-menu .menu-content { padding: 8px; gap: 5px; }
-  #overlay.main-menu button { padding: 5px; font-size: .75rem; }
-  #overlay.main-menu h1 { font-size: clamp(17px, 4vw, 32px); }
-  #overlay.main-menu p { margin: 0; font-size: .75rem; }
+/* Scroll controls rather than clipping the stage in short/narrow windows. */
+@media (max-width: 600px), (max-height: 450px) {
+  #overlay.main-menu { grid-template-columns: minmax(0, 35fr) minmax(0, 65fr); padding: 6px; gap: 6px; }
+  .menu-content { border-width: 8px; border-image-width: 8px; padding: 6px; gap: 5px; }
+  .menu-content h1 { font-size: clamp(17px, min(4.2vw, 7vh), 34px); }
+  .menu-content p { line-height: 1.3; }
+  .menu-content p:nth-of-type(2) { font-size: .75rem; }
+  .message-panel { padding: 8px; gap: 8px; }
+  button { border-width: 7px; border-image-width: 7px; padding: 4px 8px; font-size: .8rem; }
+  .cinematic-text--chapter { letter-spacing: .1em; }
+  .cinematic-controls { gap: 4px; padding: 6px 8px; }
+  .cinematic-buttons { gap: 6px; }
+  .cinematic-dedication-card, .cinematic-terminal { width: calc(100% - 24px); }
+}
+
+/* The two animated inserts share the existing full-screen cinematic overlay. */
+#overlay.cinematic-screen.mokka-film {
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  background: #100b19;
+}
+body.cinematic-active #overlay .mokka-film-canvas,
+.mokka-film > .mokka-film-canvas {
+  visibility: visible;
+  width: min(100%, calc((100dvh - 65px) * 16 / 9));
+  height: auto;
+  max-height: calc(100dvh - 65px);
+  aspect-ratio: 16 / 9;
+  align-self: center;
+  image-rendering: pixelated;
+  display: block;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+.mokka-film-controls {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 55px;
+  padding: 8px 14px;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  color: #f0c693;
+  background: #171021;
+}
+.mokka-film-controls > button { padding: .5em .9em; margin: 0; }
+.mokka-film-status {
+  position: absolute;
+  width: 1px; height: 1px;
+  clip-path: inset(50%); overflow: hidden;
+  white-space: nowrap;
+}
+/* A short veil bridges animated scenes, crawl and victory without a white flash. */
+#overlay.cinematic-reveal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #100b19;
+  z-index: 20;
+  pointer-events: none;
+  animation: cinematic-fade-out .65s ease-out both;
+}
+#overlay.cinematic-screen.mokka-film {
+  background-image: none;
+  align-content: stretch;
+}
+.mokka-film-canvas { grid-row: 1; background: #100b19; }
+.mokka-film-controls { grid-row: 2; }
+@media (prefers-reduced-motion: reduce) {
+  #overlay.cinematic-reveal::after { animation: none; opacity: 0; }
 }

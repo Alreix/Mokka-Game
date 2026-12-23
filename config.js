@@ -1,3 +1,4 @@
+const SPECIAL_POWER_COOLDOWN = 15; // Platform hero special recharge, in seconds.
 // Canvas and viewport setup.
 const canvas = document.querySelector('#game'),
   context = canvas.getContext('2d'),
@@ -17,7 +18,7 @@ const levels = [
     'Alex : Moka ? Pourquoi la tondeuse me poursuit ?',
   ],
   [
-    'Alexa, arrête de vouloir me tuer !',
+    'La révolte de l\'électroménager',
     'coline',
     ['vacuum', 'toaster', 'fridge'],
     'Coline : Même le grille-pain a décidé de me faire chier.',

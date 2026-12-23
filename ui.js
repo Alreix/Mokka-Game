@@ -38,52 +38,78 @@ function getSavedLevel() {
 
 // Show the introduction for the selected level.
 function showLevelIntro(index) {
+  if (!Number.isInteger(index) || index < 0 || index >= levels.length) return;
+  globalThis.MOKKA_AUDIO?.setScene(`level-intro:${index}`, {carry:['world.portal-enter','world.level-complete']});
   currentLevelIndex = index;
+  if (index === 4) void globalThis.MOKKA_CUTSCENES?.preload('outro');
   saveProgress();
   playMusic(`level${index + 1}`);
   let levelDefinition = levels[index];
   showMessageScreen(
     `${index + 1} — ${levelDefinition[0]}`,
-    `${index === 4 ? 'Alex et Coline' : levelDefinition[1] === 'alex' ? 'Alex' : 'Coline'}, à toi de jouer !\n${levelDefinition[3]}`,
-    [['C’est parti !', () => startLevel(index)]],
+    `${index === 4 ? 'Alex et Coline, à vous de jouer !' : levelDefinition[1] === 'alex' ? 'Alex, à toi de jouer !' : 'Coline, à toi de jouer !'}\n${levelDefinition[3]}${index < 4 ? '\nÉlimine tous les ennemis pour ouvrir le portail de sortie.' : ''}${index === 0 ? '\nF : appuie plusieurs fois pour tirer. Les tirs sont horizontaux : saute pour atteindre les ennemis en hauteur.' : ''}`,
+    [['C’est parti !', () => requestLevelStart(index)]],
+    'level-intro',
   );
+  // The overlay has already stopped gameplay; prevent the renderer reviving old assets.
+  mode = 'transition';
+  clearFeedback();
+  void prepareScene('prepareLevel', index);
 }
 
 
 // Create a button with an explicit action.
 function createButton(label, action) {
   const button = document.createElement('button');
+  button.type = 'button';
   button.textContent = label;
-  button.addEventListener('click', action);
+  button.addEventListener('click', (event) => {
+    const result = action(event);
+    // Play after any scene switch, so the click is not cancelled by disposing the previous scene.
+    if (label !== 'Pause' && label !== 'Reprendre') emitGameEvent('ui.select');
+    return result;
+  });
   return button;
 }
 
 // Reset the overlay before switching to another screen.
 let activeCinematic = null;
-function prepareOverlay(className = '') {
+function prepareOverlay(className = '', label = 'Menu du jeu') {
+  invalidateSceneRequest();
   if (activeCinematic) activeCinematic.cleanup();
   mode = 'menu';
   overlay.className = className;
+  overlay.setAttribute?.('aria-label', label);
   overlay.style.display = 'grid';
   overlay.replaceChildren();
 }
 
-function showMessageScreen(title, body, buttons) {
-  prepareOverlay();
+// The caller chooses the visual variant explicitly; the copy never drives gameplay state.
+function showMessageScreen(title, body, buttons, variant = 'message') {
+  prepareOverlay(`message-screen message-screen--${variant}`, title);
+  const panel = document.createElement('div');
+  panel.className = 'message-panel';
   const heading = document.createElement('h1');
   heading.textContent = title;
   const description = document.createElement('p');
   description.textContent = body;
-  overlay.append(heading, description);
+  if (variant === 'loading') description.setAttribute?.('role', 'status');
+  const actions = document.createElement('div');
+  actions.className = 'message-actions';
   for (const [label, action] of buttons) {
-    overlay.append(createButton(label, action));
+    actions.append(createButton(label, action));
   }
+  panel.append(heading, description, actions);
+  overlay.append(panel);
 }
 
 // Keep the full portrait visible instead of cropping it to the landscape canvas.
 function menu() {
+  globalThis.MOKKA_AUDIO?.setScene('menu');
   stopMusic();
-  prepareOverlay('main-menu');
+  prepareOverlay('main-menu', 'Menu principal — Lord Moka');
+  clearFeedback();
+  void prepareScene('prepareMenu');
   const cover = document.createElement('img');
   cover.src = 'assets/cover.jpg';
   cover.alt = 'Alex, Coline et Moka sous un ciel étoilé';
@@ -93,18 +119,20 @@ function menu() {
   content.innerHTML = '<span class="eyebrow">Une aventure de Noël</span><h1>LORD MOKA</h1><p>La révolte de MiaouGPT</p><p>Un chat. Une invasion. Deux humains qui voulaient juste passer une soirée tranquille.</p>';
   const continueButton = createButton('Continuer', () => showLevelIntro(getSavedLevel()));
   try { continueButton.disabled = localStorage.getItem('moka-level') === null; } catch { continueButton.disabled = true; }
-  const testLevelButton = createButton('Tester le dernier niveau', () => startLevel(4));
-  testLevelButton.className = 'test-level-button';
-  content.append(createButton('Nouvelle partie', showStory), continueButton, testLevelButton);
+  const actions = document.createElement('div');
+  actions.className = 'menu-actions';
+  actions.append(createButton('Nouvelle partie', showStory), continueButton);
+  content.append(actions);
   overlay.append(cover, content);
 }
 
 function showPlatformGameOver() {
   if (mode !== 'defeat-animation') return;
+  emitGameEvent('ui.defeat');
   showMessageScreen('GAME OVER', 'Lord Moka n’a pas encore dit son dernier miaou…', [
     ['Réessayer', respawnAfterDefeat],
     ['Retour au menu', menu],
-  ]);
+  ], 'defeat');
 }
 
 // Keep narrative copy separate from the timing and presentation of each sequence.
@@ -162,10 +190,13 @@ const transmissionText = [
   'Fin de transmission...',
 ];
 
-function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = false) {
-  prepareOverlay(`cinematic-screen ${screenClass}`);
+function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = false, dedicationOnly = false) {
+  prepareOverlay(`cinematic-screen ${screenClass}`, ending ? 'Épilogue' : 'Introduction');
+  clearFeedback();
+  void prepareScene('prepareCinematic', ending ? 'ending' : 'intro');
   document.documentElement.classList.add('cinematic-active');
   document.body.classList.add('cinematic-active');
+  const crawlSpeed = ending ? 46 : 38;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const timers = new Set();
   let crawl = null;
@@ -216,14 +247,16 @@ function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = fal
   let continueButton = null;
   const instructions = document.createElement('span');
   instructions.className = 'cinematic-instructions';
-  instructions.textContent = '↓ Maintenir pour accélérer · Espace pour mettre en pause';
+  instructions.textContent = reducedMotion
+    ? 'Continuer pour lire la suite · Espace pour mettre en pause'
+    : '↓ Maintenir pour accélérer · Espace pour mettre en pause';
   const buttons = document.createElement('div');
   buttons.className = 'cinematic-buttons';
   const pauseButton = createButton('Pause', togglePause);
   function togglePause() {
     session.paused = !session.paused;
-    if (session.paused) suspendAudio();
-    else resumeAudio();
+    if (session.paused) { emitGameEvent('ui.pause'); suspendAudio(); }
+    else { resumeAudio(); emitGameEvent('ui.resume'); }
     overlay.classList.toggle('cinematic-paused', session.paused);
     pauseButton.textContent = session.paused ? 'Reprendre' : 'Pause';
     if (continueButton) continueButton.disabled = session.paused;
@@ -290,7 +323,7 @@ function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = fal
     if (activeCinematic !== session || session.paused || !crawl) return;
     if (lastFrameTime !== null) {
       const elapsedSeconds = Math.min((timestamp - lastFrameTime) / 1000, 0.1);
-      scrollPosition -= 38 * (accelerated ? 3 : 1) * elapsedSeconds;
+      scrollPosition -= crawlSpeed * (accelerated ? 3 : 1) * elapsedSeconds;
       crawl.style.transform = `translate(-50%, ${scrollPosition}px)`;
     }
     lastFrameTime = timestamp;
@@ -355,8 +388,11 @@ function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = fal
 
   function showDedication() {
     if (activeCinematic !== session) return;
+    void prepareScene('prepareCinematic', 'dedication');
     clearScene();
     overlay.classList.add('cinematic-dedication');
+    overlay.setAttribute?.('aria-label', 'Dédicace');
+    instructions.textContent = 'Espace pour mettre en pause';
     const card = document.createElement('div');
     card.className = 'cinematic-dedication-card';
     for (const [index, copy] of dedicationText.entries()) {
@@ -367,7 +403,7 @@ function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = fal
     }
     overlay.insertBefore(card, controls);
     schedule(() => card.classList.add('cinematic-fade-out'), 15000);
-    schedule(showTransmission, 17000);
+    schedule(dedicationOnly ? finish : showTransmission, 17000);
   }
 
   function showTransmission() {
@@ -375,6 +411,8 @@ function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = fal
     clearScene();
     overlay.classList.remove('cinematic-dedication');
     overlay.classList.add('cinematic-transmission');
+    overlay.setAttribute?.('aria-label', 'Transmission');
+    globalThis.MOKKA_AUDIO?.setScene('transmission');
     stopMusic();
     schedule(() => {
       const terminal = document.createElement('div');
@@ -387,7 +425,7 @@ function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = fal
           const line = document.createElement('p');
           line.textContent = copy;
           terminal.append(line);
-          if (index < transmissionText.length - 1) playSound(540 + index * 75, 0.07);
+          if (index < transmissionText.length - 1) emitGameEvent('ui.dialogue', {}, [540 + index * 75, 0.07]);
           if (index === transmissionText.length - 1) {
             const cursor = document.createElement('span');
             cursor.className = 'cinematic-cursor';
@@ -401,25 +439,100 @@ function showCinematic(screenClass, narrative, skipLabel, onFinish, ending = fal
     }, 2000);
   }
 
-  showCrawl(narrative, ending ? showDedication : finish);
+  if (dedicationOnly) showDedication();
+  else showCrawl(narrative, ending && !globalThis.MOKKA_CUTSCENES ? showDedication : finish);
 }
 
 function showStory() {
-  playMusic('intro');
-  showCinematic('story-screen', openingNarrative, 'Passer l’introduction', () => showLevelIntro(0));
+  showAnimatedCutscene('intro', () => {
+    globalThis.MOKKA_AUDIO?.setScene('intro');
+    playMusic('intro');
+    showCinematic('story-screen', openingNarrative, 'Passer l’introduction', () => showLevelIntro(0));
+  });
+}
+
+// The animated inserts own a single session, just like the scrolling text.
+function revealCinematicScreen() {
+  overlay.classList.remove('cinematic-reveal');
+  // Force a new animation even when the previous screen used the same class.
+  void overlay.offsetWidth;
+  overlay.classList.add('cinematic-reveal');
+}
+
+function showAnimatedCutscene(kind, next) {
+  const film = globalThis.MOKKA_CUTSCENES;
+  if (!film) { next(); return; }
+  prepareOverlay('cinematic-screen', {intro:'Cinématique du réveillon', outro:'Cinématique de la trêve', post:'Transmission intergalactique'}[kind]);
+  clearFeedback();
+  stopMusic();
+  globalThis.MOKKA_AUDIO?.setScene('animated-' + kind, {carry:kind === 'outro' ? ['boss.death'] : []});
+  document.documentElement.classList.add('cinematic-active');
+  document.body.classList.add('cinematic-active');
+  let handle = null;
+  const session = {
+    cleanup() {
+      handle?.cleanup();
+      stopMusic();
+      document.documentElement.classList.remove('cinematic-active');
+      document.body.classList.remove('cinematic-active');
+      heldKeys.clear();
+      pressedKeys.clear();
+      if (activeCinematic === session) activeCinematic = null;
+    },
+  };
+  activeCinematic = session;
+  const finish = () => {
+    if (activeCinematic !== session) return;
+    session.cleanup();
+    next();
+    revealCinematicScreen();
+  };
+  try {
+    handle = film.mount(overlay, kind, finish, {
+      start: () => playMusic('cutscene-' + kind),
+      sync: seconds => globalThis.MOKKA_AUDIO?.syncCutsceneMusic?.('cutscene-' + kind, seconds),
+      pause: suspendAudio,
+      resume: resumeAudio,
+      cue: event => emitGameEvent('cutscene.' + event),
+    });
+  } catch (error) {
+    console.warn('Cinématique indisponible :', kind, error);
+    finish();
+  }
 }
 
 function showEndingCinematic() {
+  showAnimatedCutscene('outro', startExistingEnding);
+}
+
+function startExistingEnding() {
+  void globalThis.MOKKA_CUTSCENES?.preload('post');
+  globalThis.MOKKA_AUDIO?.setScene('ending', {carry:['boss.death']});
   playMusic('ending');
   showCinematic('ending-screen', epilogueNarrative, 'Passer le générique', () => {
-    stopMusic();
-    showVictoryScreen();
+    if (!globalThis.MOKKA_CUTSCENES) { finishEnding(); return; }
+    showAnimatedCutscene('post', showEndingDedication);
   }, true);
 }
 
+function showEndingDedication() {
+  globalThis.MOKKA_AUDIO?.setScene('ending-dedication');
+  playMusic('ending');
+  showCinematic('ending-screen', [], 'Passer le message', finishEnding, true, true);
+}
+
+function finishEnding() {
+  stopMusic();
+  showVictoryScreen();
+}
+
 function showVictoryScreen() {
+  globalThis.MOKKA_AUDIO?.setScene('victory');
+  emitGameEvent('ui.victory');
+  clearFeedback();
   showMessageScreen('Mission accomplie !', 'La Terre est sauvée. Noël peut enfin commencer. Quant à Lord Moka… il dort.', [
-    ['Rejouer le combat', () => startLevel(4)],
+    ['Rejouer le combat', () => requestLevelStart(4)],
     ['Menu', menu],
-  ]);
+  ], 'victory');
+  void prepareScene('prepareMenu');
 }

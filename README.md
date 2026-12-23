@@ -1,45 +1,43 @@
-# LORD MOKA — The MiaouGPT Uprising
+# Mokka-Game — The MiaouGPT Uprising
 
-A personalized 2D pixel art adventure created as a Christmas gift for Alex and Coline.
+Mokka-Game is a 2D pixel-art adventure combining side-scrolling
+platforming, action combat and a turn-based final boss battle.
 
-## Overview
-
-Moka is not an ordinary cat. Hidden behind his fluffy appearance lies an extraterrestrial ruler with an ambitious plan: world domination.
-
-Powered by MiaouGPT, his secret artificial intelligence, Lord Moka takes control of connected devices, unleashes an alien invasion, and turns humanity's technology against its creators.
-
-Alex and Coline must join forces, fight their way through chaotic environments, and convince their beloved cat to abandon his intergalactic ambitions.
+Follow Alex and Coline through five unique levels as they fight
+an unexpected technological invasion orchestrated by their cat,
+Lord Moka.
 
 ## Features
 
-- Four side-scrolling platformer levels.
-- A final turn-based boss battle.
-- Two playable characters with unique abilities.
-- Animated pixel art characters and enemies.
-- Melee attacks, ranged attacks, and special abilities.
-- Double jumping and crouching.
-- Environmental hazards and enemy encounters.
-- Health pickups and progression saving.
-- Original synthesized music and sound effects.
-- Story-driven cinematics and humorous dialogue.
-- Fully offline gameplay.
+- Four side-scrolling platforming levels
+- A three-phase turn-based boss battle
+- Two playable characters with unique abilities
+- Enemy-specific AI and attack patterns
+- Environmental hazards and interactive platforms
+- Animated pixel-art sprites and visual effects
+- Multilayer parallax backgrounds
+- Original music and sound effects
+- Checkpoints and persistent level progression
+- Story-driven cinematics
+- Offline gameplay with no external runtime dependencies
 
 ## Getting Started
 
 Clone the repository:
 
-```bash
+​```bash
 git clone https://github.com/Alreix/Mokka-Game.git
 cd Mokka-Game
-```
+​```
 
-Open `index.html` in a modern web browser.
+Open `index.html` in a modern desktop web browser.
 
-No installation, external dependencies, or local server is required.
+No installation, external libraries or local server are required
+to run the game.
 
 ## Controls
 
-### Platformer
+### Platforming
 
 | Action | Key |
 |---|---|
@@ -52,51 +50,78 @@ No installation, external dependencies, or local server is required.
 | Special ability | E |
 | Pause | P |
 
-### Final Battle
+### Boss Battle
 
 | Action | Key |
 |---|---|
 | Navigate actions | Arrow Keys |
 | Confirm action | Enter / Space |
+| Select an action | Mouse click |
+| Pause | P |
 
-## Technologies
+## Technical Overview
 
-- HTML5
-- CSS3
-- JavaScript
-- Canvas API
-- Web Audio API
-- LocalStorage
+The game is built using vanilla JavaScript and the HTML5 Canvas API.
+
+Its architecture separates gameplay, rendering, enemy behavior,
+combat, input handling, audio and resource management.
+
+The asset pipeline supports scene-based preloading, resource caching,
+sprite-sheet animations and optimized PNG and WebP textures.
+
+Audio playback uses local sound resources with scene-based music
+management and event-driven sound effects.
 
 ## Project Structure
 
-```text
+​```text
 Mokka-Game/
 ├── assets/
+├── integration/
 ├── index.html
 ├── style.css
-├── config.js
 ├── assets.js
 ├── audio.js
-├── ui.js
-├── entities.js
 ├── combat.js
-├── renderer.js
-├── input.js
+├── config.js
+├── enemy-ai.js
+├── entities.js
 ├── game.js
+├── input.js
+├── renderer.js
+├── ui.js
 └── README.md
-```
+​```
 
-## Development
+## Technologies
 
-The project uses vanilla JavaScript and a modular architecture, separating game logic, rendering, physics, combat, audio, input handling, and asset management.
+- JavaScript
+- HTML5 Canvas
+- CSS3
+- Web Audio API
+- LocalStorage
+- Node.js — automated testing
+- Python — asset management and validation
+
+## Testing
+
+The project includes automated tests covering asset loading,
+rendering, gameplay events, combat, audio and user interfaces.
+
+Run the core tests from the project root using Node.js:
+
+​```bash
+node integration/assets-loader-source/test-loader.cjs .
+node integration/test-renderer.cjs .
+node integration/test-gameplay-feedback.cjs .
+node integration/test-audio.cjs .
+node integration/test-ui.cjs .
+​```
+
+Development and testing tools are not required to play the game.
 
 ## Authors
 
-Developed by Morgane and Victorio.
+Developed by Morgane (Alreix) and Victorio (Eldaskali).
 
-## Acknowledgements
-
-Dedicated to Alex, Coline, and Moka, the true mastermind behind this adventure.
-
-**Merry Christmas!**
+A Christmas adventure dedicated to Alex, Coline and Moka.
