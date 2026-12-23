@@ -137,6 +137,10 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
   if(run("activePlayer.id==='alex'")) for(const direction of [1,-1]) {
     run(`activePlayer.cooldown=0;activePlayer.attack=0;activePlayer.direction=${direction};activePlayer.positionX=300;activePlayer.invulnerabilityTime=1.5;pressedKeys.clear();pressedKeys.add('e');updateGame(0);pressedKeys.clear();`);
     render();assert(has('/powers/alex/release.png'));assert(rotations.some(r=>Math.abs(r+Math.PI/6)<.004));
+    const hand=draws.find(d=>d[0]==='assets/effects/powers/alex/release.png');
+    const geometry=JSON.parse(run(`JSON.stringify({x:activePlayer.positionX-cameraOffset+activePlayer.width*(${direction}<0?-.25:1.25),y:activePlayer.positionY+activePlayer.height*.72,h:activePlayer.height*1.35*.70*(mokkaGraphics().getPowerEffect('alex','release').recommendedHeightRelativeToHero||1.28)})`));
+    assert(translations.some(([x,y])=>Math.abs(x-geometry.x)<.001&&Math.abs(y-geometry.y)<.001),'forward wrist anchor');
+    assert(Math.abs(hand[8]-geometry.h)<.001,'hand height reduced by 30 percent');
     run('for(let i=0;i<6;i++)updateGame(.05);activePlayer.state="jump";');
     render();assert(has('/powers/alex/release.png'));assert(rotations.some(r=>Math.abs(r-Math.PI/6)<.004));
     run('for(let i=0;i<8;i++)updateGame(.05);');
