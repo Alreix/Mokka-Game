@@ -1,127 +1,86 @@
 # Mokka-Game — The MiaouGPT Uprising
 
-Mokka-Game is a 2D pixel-art adventure combining side-scrolling
-platforming, action combat and a turn-based final boss battle.
+Mokka-Game is a Christmas-themed pixel art adventure that runs directly in a desktop browser. Alex and Coline cross four action-platforming levels to stop MiaouGPT's machines before facing their cat, Lord Moka, in a turn-based final battle.
 
-Follow Alex and Coline through five unique levels as they fight
-an unexpected technological invasion orchestrated by their cat,
-Lord Moka.
+## Play
+
+1. Download the repository or clone it:
+
+   ```bash
+   git clone https://github.com/Alreix/Mokka-Game.git
+   cd Mokka-Game
+   ```
+
+2. Open `index.html` in a modern desktop browser.
+
+The game runs offline without installation, a local server, or external runtime dependencies. Keep the `assets/` directory alongside the game files so its images, videos, and audio remain available.
 
 ## Features
 
-- Four side-scrolling platforming levels
-- A three-phase turn-based boss battle
-- Two playable characters with unique abilities
-- Enemy-specific AI and attack patterns
-- Environmental hazards and interactive platforms
-- Animated pixel-art sprites and visual effects
-- Multilayer parallax backgrounds
-- Original music and sound effects
-- Checkpoints and persistent level progression
-- Story-driven cinematics
-- Offline gameplay with no external runtime dependencies
-
-## Getting Started
-
-Clone the repository:
-
-​```bash
-git clone https://github.com/Alreix/Mokka-Game.git
-cd Mokka-Game
-​```
-
-Open `index.html` in a modern desktop web browser.
-
-No installation, external libraries or local server are required
-to run the game.
+- Four action-platforming levels and a three-phase final boss battle.
+- Two playable heroes with distinct attacks and special abilities.
+- Twelve enemy types with individual behaviors and attacks.
+- Environmental hazards, checkpoints, and locally saved level progression.
+- Opening and ending cinematics, narrative sequences, and a post-credits transmission.
+- Original artwork, animations, music, and sound effects.
 
 ## Controls
 
-### Platforming
+### Platforming levels
 
 | Action | Key |
-|---|---|
-| Move left | Q / Left Arrow |
-| Move right | D / Right Arrow |
-| Jump / Double jump | Space / Z / Up Arrow |
-| Crouch | S / Down Arrow |
-| Ranged attack | F |
-| Melee attack | G |
-| Special ability | E |
-| Pause | P |
+| --- | --- |
+| Move | `Q` / `D` or `←` / `→` |
+| Jump and double jump | `Space`, `Z`, or `↑` |
+| Crouch | `S` or `↓` |
+| Fire a projectile | `F` |
+| Melee attack | `G` |
+| Use a special ability | `E` |
+| Pause | `P` |
 
-### Boss Battle
+### Final battle
 
-| Action | Key |
-|---|---|
-| Navigate actions | Arrow Keys |
-| Confirm action | Enter / Space |
-| Select an action | Mouse click |
-| Pause | P |
+| Action | Control |
+| --- | --- |
+| Select an action | Arrow keys or mouse click |
+| Confirm | `Enter` or `Space` |
+| Pause | `P` |
 
-## Technical Overview
+Cinematics include on-screen pause and skip buttons. During narrative scrolling, hold `↓` to increase the speed and press `Space` to pause or resume.
 
-The game is built using vanilla JavaScript and the HTML5 Canvas API.
+## Technical overview
 
-Its architecture separates gameplay, rendering, enemy behavior,
-combat, input handling, audio and resource management.
+The game uses vanilla JavaScript, the HTML5 Canvas API, and classic scripts loaded by `index.html`. Media files are stored locally. `localStorage` records the reached level for the **Continue** option. Audio playback uses the project's local sound assets and the Web Audio API.
 
-The asset pipeline supports scene-based preloading, resource caching,
-sprite-sheet animations and optimized PNG and WebP textures.
+| File or directory | Purpose |
+| --- | --- |
+| `index.html`, `style.css` | Page structure and styling |
+| `game.js`, `entities.js`, `combat.js`, `enemy-ai.js` | Levels, characters, combat, and enemy behavior |
+| `renderer.js`, `ui.js`, `input.js` | Rendering, screens, and controls |
+| `assets.js`, `audio.js`, `cutscenes.js` | Media loading, audio, and cinematics |
+| `assets/` | Images, videos, and audio used by the game |
+| `integration/` | Tests and release verification tools |
 
-Audio playback uses local sound resources with scene-based music
-management and event-driven sound effects.
+## Development checks
 
-## Project Structure
+The automated tests use Node.js and require no package installation. Run these commands from the repository root:
 
-​```text
-Mokka-Game/
-├── assets/
-├── integration/
-├── index.html
-├── style.css
-├── assets.js
-├── audio.js
-├── combat.js
-├── config.js
-├── enemy-ai.js
-├── entities.js
-├── game.js
-├── input.js
-├── renderer.js
-├── ui.js
-└── README.md
-​```
-
-## Technologies
-
-- JavaScript
-- HTML5 Canvas
-- CSS3
-- Web Audio API
-- LocalStorage
-- Node.js — automated testing
-- Python — asset management and validation
-
-## Testing
-
-The project includes automated tests covering asset loading,
-rendering, gameplay events, combat, audio and user interfaces.
-
-Run the core tests from the project root using Node.js:
-
-​```bash
+```bash
 node integration/assets-loader-source/test-loader.cjs .
 node integration/test-renderer.cjs .
 node integration/test-gameplay-feedback.cjs .
 node integration/test-audio.cjs .
 node integration/test-ui.cjs .
-​```
+node integration/test-cutscene-video.cjs .
+```
 
-Development and testing tools are not required to play the game.
+The full media verification command is `python3 integration/verify-release.py .`. It requires Pillow, FFmpeg, and ffprobe. These tools are not required to play the game.
 
-## Authors
+## Credits
 
-Developed by Morgane (Alreix) and Victorio (Eldaskali).
+Created by Morgane (Alreix) and Victorio (Eldaskali). Christmas Edition, version 1.0.0.
 
-A Christmas adventure dedicated to Alex, Coline and Moka.
+Created with care, creativity, and a shared passion for video games.
+Dedicated to Alex, Coline, and, of course, Moka — the most dangerous cat in the galaxy.
+
+May the power of the kibble be with you.
