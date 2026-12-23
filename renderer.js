@@ -1145,8 +1145,8 @@ function renderGame() {
   if (mode === 'play' && activePlayer?.id === 'alex' && activePlayer.lives > 0) {
     const elapsed = 20 - activePlayer.cooldown;
     if (elapsed >= 0 && elapsed < 1.2) {
-      drawAlexWristGesture(activePlayer.positionX - cameraOffset + activePlayer.width * (activePlayer.direction < 0 ? -.25 : 1.25),
-        activePlayer.positionY + activePlayer.height * .72, activePlayer.height * 1.35 * .70, elapsed / 1.2, activePlayer.direction);
+      drawAlexWristGesture(activePlayer.positionX - cameraOffset + activePlayer.width * (activePlayer.direction < 0 ? -.60 : 1.60),
+        activePlayer.positionY + activePlayer.height * .45, activePlayer.height * 1.35 * .70 * .80, elapsed / 1.2, activePlayer.direction);
     }
   }
   if (activePlayer) {
