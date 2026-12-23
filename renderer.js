@@ -180,19 +180,29 @@ function mokkaHazard(h,active,warning) {
   context.restore();
   return drawn;
 }
+// Keep the portal's source aspect ratio, height and ground contact. Anchor the
+// right edge to the original exit so wider artwork stays inside the world.
+function mokkaPortalImage(path, crop = true) {
+  const image = mokkaGraphics()?.getImage(path);
+  if (!mokkaReady(image)) return false;
+  const box = crop && MOKKA_RENDER_BOUNDS[path];
+  const valid = box && box[2] <= image.naturalWidth && box[3] <= image.naturalHeight;
+  const width = 110 * (valid ? (box[2]-box[0])/(box[3]-box[1]) : image.naturalWidth/image.naturalHeight);
+  return mokkaImage(path, worldWidth-25-width, 350, width, 110, crop);
+}
 function mokkaPortal() {
   const open=!enemies.some(e=>e.health>0);
   const frame=Math.floor(levelElapsed*5)%2;
   const charging=typeof feedbackEffects!=='undefined' && feedbackEffects.some(e=>e.effect==='portal-charge');
   const chargeNames=['02-charging.png','portal-charging-v01.png','portal-charging-v01.png',null];
-  if(open && charging && chargeNames[currentLevelIndex] && mokkaImage('assets/levels/'+(currentLevelIndex+1)+'/portal/'+chargeNames[currentLevelIndex],worldWidth-80,350,55,110,false)) return true;
+  if(open && charging && chargeNames[currentLevelIndex] && mokkaPortalImage('assets/levels/'+(currentLevelIndex+1)+'/portal/'+chargeNames[currentLevelIndex],false)) return true;
   const names=[
     ['01-inactive.png','03-active-a.png','04-active-b.png'],
     ['portal-inactive-v01.png','portal-open-01-v01.png','portal-open-02-v01.png'],
     ['portal-inactive-v01.png','portal-open-01-v01.png','portal-open-02-v01.png'],
     ['portal-inactive-v01.png','portal-active-v01.png','portal-active-v01.png']
   ][currentLevelIndex];
-  return names && mokkaImage('assets/levels/'+(currentLevelIndex+1)+'/portal/'+names[open?1+frame:0],worldWidth-80,350,55,110);
+  return names && mokkaPortalImage('assets/levels/'+(currentLevelIndex+1)+'/portal/'+names[open?1+frame:0]);
 }
 // Discrete presentation events are advanced by game.js, not by drawing.
 function mokkaParticleFallback(particle) {
@@ -321,10 +331,27 @@ function drawHearts(actorEntity, positionX, positionY) {
   }
 }
 
+// Shared Italian hand gesture: two oscillations around the wrist.
+function drawAlexWristGesture(x,y,heroHeight,progress,direction=1) {
+  const spec=mokkaGraphics()?.getPowerEffect('alex','release');
+  if(!spec || progress<0 || progress>=1) return false;
+  const h=heroHeight*(spec.recommendedHeightRelativeToHero || 1.28);
+  context.save();
+  context.translate(x,y);
+  if(direction<0) context.scale(-1,1);
+  context.rotate(-Math.PI/6*Math.cos(4*Math.PI*progress));
+  const drawn=mokkaFrame(spec,0.201,0,0,h*spec.frameWidth/spec.frameHeight,h,[0.25,0.88],1,false);
+  context.restore();
+  return drawn;
+}
+
 // Draw an actor using actorEntity loaded sprite or the fallback shape.
 function drawActor(actorEntity) {
   if (actorEntity.lives <= 0 && actorEntity.state !== 'death') return;
   if (actorEntity.lives > 0 && actorEntity.invulnerabilityTime > 0 && Math.floor(gameTime * 12) % 2) return;
+  drawActorBody(actorEntity);
+}
+function drawActorBody(actorEntity) {
   if(actorEntity.state==='special' && actorEntity.attack>0)
     mokkaPower(actorEntity,actorEntity.positionX,actorEntity.positionY,actorEntity.width,actorEntity.height,'aura',actorEntity.animationTime,actorEntity.direction);
   let animation = actorEntity.isCrouching ? 'crouch' : actorEntity.state;
@@ -643,16 +670,7 @@ function renderBossBattle() {
       ? 0.6-battleState.phaseRemaining
       : 0.6+payload.duration/2-battleState.phaseRemaining;
     if(elapsed>=0 && elapsed<1.2){
-      const spec=mokkaGraphics()?.getPowerEffect('alex','release');
-      if(spec){
-        const h=127*(spec.recommendedHeightRelativeToHero || 1.28);
-        const angle=-Math.PI/6*Math.cos(4*Math.PI*elapsed/1.2);
-        context.save();
-        context.translate(175,305);
-        context.rotate(angle);
-        mokkaFrame(spec,0.201,0,0,h*spec.frameWidth/spec.frameHeight,h,[0.25,0.88],1,false);
-        context.restore();
-      }
+      drawAlexWristGesture(175,305,127,elapsed/1.2);
     }
   }
   if(payload?.actionIndex===1 && battleState.phase==='playerRecovery'){
@@ -677,7 +695,7 @@ function renderBossBattle() {
   drawBattleText(`PHASE ${bossPhase}`, 405, 51, 15, '#7543a5', 135);
   drawBattleHealthBar(40, 68, 285, boss.health, boss.maxHealth, '#e77b67');
   drawBattleText(`PV ${Math.max(0, boss.health)} / ${boss.maxHealth}`, 40, 101, 14);
-  drawBattleText(bossShieldActive ? `Bouclier ${battleState.shieldHits}/3` : 'Bouclier brisé', 190, 101, 13, bossShieldActive ? '#7543a5' : '#347a4b', 180);
+  drawBattleText(bossShieldActive ? `Impacts du bouclier : ${battleState.shieldHits}/3` : 'Bouclier brisé', 160, 101, 13, bossShieldActive ? '#7543a5' : '#347a4b', 235);
   drawBattleText(boss.stunTime > 0 ? 'ÉTOURDI' : 'Pas étourdi', 405, 101, 13, boss.stunTime > 0 ? '#b97900' : '#55515c', 135);
   drawBattlePanel(20, 135, 540, 60);
   const announcedAttack = battleState.payload?.announcement || battleState.announcedAttack;
@@ -733,6 +751,10 @@ function renderBossBattle() {
     drawBattleText(actionLabel, positionX + 22, positionY - 3, 14, available ? '#28243a' : '#77727a', rect.width - 35);
   });
   drawBattleText('Clic ou Flèches puis Entrée', 42, 526, 14, '#55515c');
+  if (!battleState.resolving) {
+    const specialHint = activePlayer.id === 'coline' ? 'Pouvoir : brise le bouclier' : 'Pouvoir : annule la riposte';
+    drawBattleText(specialHint, 310, 526, 12, '#55515c', 235);
+  }
 
   drawBattlePanel(600, 320, 345, 215);
   drawBattleText('EQUIPE', 620, 348, 17);
@@ -979,6 +1001,11 @@ function drawLevelHazards() {
     let cycle = (levelElapsed + hazard.offset) % hazard.period;
     let active = cycle >= hazard.period - hazard.active;
     let warning = cycle >= hazard.period - hazard.active - hazard.warning;
+    if (hazard.type === 'electric-floor') {
+      // Keep the existing artwork and phase timings; add a readable warning above it.
+      const label = active ? 'DANGER !' : warning ? 'SAUTE !' : '⚡';
+      drawBattleText(label, hazard.positionX + 8, hazard.positionY - 12, 14, active ? '#ffb0a0' : '#ffe19a', hazard.width - 16);
+    }
     if (hazard.type === 'wifi-pulse') {
       // The emitter remains visible even when the damaging wave is inactive.
       mokkaImage('assets/levels/3/props/domotics/router-v01.webp',
@@ -1114,6 +1141,14 @@ function renderGame() {
   mokkaFeedback(false);
   context.restore();
   if(layersReady) mokkaLayer(layers[4]);
+  // Render the gesture above foreground scenery, independently of attack state and blink.
+  if (mode === 'play' && activePlayer?.id === 'alex' && activePlayer.lives > 0) {
+    const elapsed = SPECIAL_POWER_COOLDOWN - activePlayer.cooldown;
+    if (elapsed >= 0 && elapsed < 1.2) {
+      drawAlexWristGesture(activePlayer.positionX - cameraOffset + activePlayer.width * (activePlayer.direction < 0 ? -.60 : 1.60),
+        activePlayer.positionY + activePlayer.height * .45, activePlayer.height * 1.35 * .70 * .80, elapsed / 1.2, activePlayer.direction);
+    }
+  }
   if (activePlayer) {
     drawRectangle(0, 0, VIEWPORT_WIDTH, 66, '#1b142c');
     mokkaPanel('hud/hud-panel',0,0,VIEWPORT_WIDTH,66);
@@ -1127,7 +1162,8 @@ function renderGame() {
       drawText(`${partner.id.toUpperCase()}`, 735, 49, 16, '#fff', 78);
       drawHearts(partner, 825, 49);
     } else {
-      drawText(`Ennemis à zigouiller : ${enemies.filter((enemyActor) => enemyActor.health > 0).length}`, 700, 49, 16, '#fff', 242);
+      const remaining = enemies.filter((enemyActor) => enemyActor.health > 0).length;
+      drawText(remaining ? `Ennemis restants : ${remaining}` : 'Portail ouvert !', 700, 49, 16, remaining ? '#fff' : '#9ff0bb', 242);
     }
     if (gameTime < noticeUntil) {
       drawRectangle(60, 77, 840, 38, '#20152ee8');

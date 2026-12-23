@@ -54,8 +54,9 @@ function pass(s){console.log('PASS '+s)}
  pass('hostile projectile: one VFX per hit, unchanged damage and audio events');
 
  const beforeEnemyCounts=['enemy.windup','enemy.attack','enemy.death'].map(count);
- run('const a=enemies[0];startEnemyWindup(a,ENEMY_BEHAVIORS[a.id]);releaseEnemyAttack(a,ENEMY_BEHAVIORS[a.id]);damageEnemy(a,99);damageEnemy(a,99)');assert.deepEqual(['enemy.windup','enemy.attack','enemy.death'].map((t,i)=>count(t)-beforeEnemyCounts[i]),[1,1,1]);assert.equal(run('heartPickups.length'),1);assert.equal(run('projectiles.at(-1).sourceId'),'alien');
- run('enemies.forEach(e=>damageEnemy(e,99));');assert.equal(count('world.portal-charge'),1);
+ run('Math.random=()=>.19;const a=enemies[0];startEnemyWindup(a,ENEMY_BEHAVIORS[a.id]);releaseEnemyAttack(a,ENEMY_BEHAVIORS[a.id]);damageEnemy(a,99);damageEnemy(a,99)');assert.deepEqual(['enemy.windup','enemy.attack','enemy.death'].map((t,i)=>count(t)-beforeEnemyCounts[i]),[1,1,1]);assert.equal(run('heartPickups.length'),1);assert.equal(run('projectiles.at(-1).sourceId'),'alien');
+ run('Math.random=()=>.20;damageEnemy(enemies[1],99);');assert.equal(run('heartPickups.length'),1);
+ run('enemies.forEach(e=>damageEnemy(e,99));');assert.equal(run('heartPickups.length'),1);assert.equal(count('world.portal-charge'),1);
  run('cameraOffset=2540');draws.length=0;run('renderGame()');assert(draws.some(p=>p.includes('/portal/02-charging')));
  pass('enemy state entry and portal charge only once; drop count and projectile ownership');
  run('activePlayer.positionX=worldWidth-100;updateGame(0)');assert.equal(count('world.portal-enter'),1);assert.equal(run('mode'),'transition');assert.equal(saved.get('moka-level'),'1');await run('requestLevelStart(1)');assert.equal(run('currentLevelIndex'),1);
@@ -65,8 +66,8 @@ function pass(s){console.log('PASS '+s)}
  await run('requestLevelStart(4)');assert.equal(run('mode'),'battle');assert.equal(run('enemies[0].health'),36);assert.equal(count('boss.intro'),1);
  run('battleState.shieldHits=2;battleState.actionIndex=0;performBattleAction();resolveBattleSequenceStep()');assert.equal(run('enemies[0].health'),34);assert.equal(run('bossShieldActive'),false);assert.equal(count('boss.shield-break'),1);draws.length=0;run('renderGame()');assert(draws.some(p=>p.includes('shield-break')));
  const before=run('battleState.phaseRemaining');run('pressedKeys.add("p");updateGame(.016);pressedKeys.clear()');tick(8);assert.equal(run('battleState.phaseRemaining'),before);assert.equal(gfx.stats().scope,'level:4');click('Reprendre');assert.equal(run('battleState.phase'),'playerRecovery');assert(run('battleState.resolving'));
- run('resolveBattleSequenceStep();resolveBattleSequenceStep()');assert.equal(count('boss.windup'),1);assert.equal(count('boss.attack'),1);assert.equal(run('activePlayer.lives'),2.5);
- run('resolveBattleSequenceStep()');assert.equal(run('activePlayer.id'),'coline');run('bossShieldActive=true;battleState.actionIndex=1;performBattleAction();resolveBattleSequenceStep()');assert.equal(run('enemies[0].health'),30);assert.equal(run('activePlayer.specialUses'),2);assert.equal(count('boss.shield-break'),2);
+ run('for(let i=0;i<12 && battleState.phase!=="bossRecovery" && battleState.resolving;i++) resolveBattleSequenceStep()');assert.equal(count('boss.windup'),1);assert.equal(count('boss.attack'),1);assert.equal(run('activePlayer.lives'),2.5);
+ run('for(let i=0;i<12 && battleState.resolving;i++) resolveBattleSequenceStep()');assert.equal(run('activePlayer.id'),'coline');run('bossShieldActive=true;battleState.actionIndex=1;performBattleAction();resolveBattleSequenceStep()');assert.equal(run('enemies[0].health'),29);assert.equal(run('activePlayer.specialUses'),2);assert.equal(count('boss.shield-break'),2);
  pass('boss shield break, exact damage, turn exchange, power consumption, paused turn and attack events');
  assert(maxOutstanding<=6);assert(requests.every(p=>p.startsWith('assets/')));assert.equal(gfx.stats().scope,'level:4');
  pass('all requests local, loader concurrency <= 6');

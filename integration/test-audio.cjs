@@ -48,4 +48,16 @@ const flush=async()=>{for(let i=0;i<5;i++)await Promise.resolve()};const out=s=>
  const missingMusic=clip('music','level2');t.failures.set(missingMusic,'NotSupportedError');a.playMusic('level2');await flush();assert.equal(a.stats().musicBackend,'synth');assert(a.stats().failedPaths.includes(missingMusic));assert([...t.timers.values()].some(x=>x.interval===50));a.suspend();assert(![...t.timers.values()].some(x=>x.interval));a.resume();assert([...t.timers.values()].some(x=>x.interval));a.stopMusic();assert(![...t.timers.values()].some(x=>x.interval));out('original synthesized music fallback, pause/resume scheduler, stop clears timer');
  t=setup();a=t.api;t.gesture();await flush();t.failures.set(clip('sfx','heroes.alex.shot'),'defer');a.playEvent({type:'hero.shot',id:'alex',sourceKey:1});const late=t.deferred[0];t.advance(351);assert(late.audio.disposed);assert.equal(a.stats().voices,0);late.resolve();await flush();assert.equal(a.stats().voices,0);t.failures.set(clip('music','level1'),'defer');a.playMusic('level1');t.advance(5001);assert.equal(a.stats().musicBackend,'synth');assert(t.deferred.at(-1).audio.disposed);out('bounded pending-media deadlines, late SFX dropped and stuck music falls back');
  a.setScene('menu');a.playMusic('level3');await flush();a.playEvent({type:'ui.select'});await flush();const m=t.plays.findLast(p=>p.path===clip('music','level3')).media;assert(a.setVolume('master',.5));assert.equal(m.volume,.5*.32*.32);assert(!a.setVolume('fake',1));assert(!a.setVolume('music',NaN));a.setVolume('music',2);assert.equal(m.volume,.5*.32);a.setMuted(true);assert.equal(m.volume,0);assert.equal(a.stats().voices,0);const mutedCount=t.plays.length;a.playEvent({type:'ui.move'});assert.equal(t.plays.length,mutedCount);a.setMuted(false);assert.equal(m.volume,.5*.32);t.hide();assert.equal(a.stats().music,null);assert.equal(a.stats().voices,0);assert.equal(t.timers.size,0);assert(t.plays.every(p=>p.path.startsWith('assets/audio/')));out('mix clamping, mute, no deferred mute sounds, page disposal, local paths only');
+ t=setup();a=t.api;t.gesture();await flush();a.playMusic('level5');await flush();const bossTrack=t.plays.at(-1).media;assert.equal(bossTrack.volume,.8*.32*.8);assert(bossTrack.loop);a.stopMusic();out('boss music gain increased independently');
+ t=setup();a=t.api;t.gesture();await flush();a.playMusic('cutscene-post');await flush();
+ const film=t.plays.at(-1).media;film.duration=14;film.currentTime=8.46;
+ a.syncCutsceneMusic('cutscene-post',8.5);assert.equal(film.currentTime,8.46);
+ a.syncCutsceneMusic('cutscene-post',10);assert.equal(film.currentTime,10);
+ a.syncCutsceneMusic('cutscene-intro',11);assert.equal(film.currentTime,10);
+ a.suspend();a.syncCutsceneMusic('cutscene-post',12);assert.equal(film.currentTime,10);
+ a.resume();await flush();film.seeking=true;a.syncCutsceneMusic('cutscene-post',12);assert.equal(film.currentTime,10);
+ film.seeking=false;a.syncCutsceneMusic('cutscene-post',12);assert.equal(film.currentTime,12);
+ film.ended=true;a.syncCutsceneMusic('cutscene-post',13);assert.equal(film.currentTime,12);
+ a.stopMusic();a.syncCutsceneMusic('cutscene-post',13);assert(film.disposed);
+ out('cinematic drift correction, track isolation, pause, seeking and end guards');
 })().catch(err=>{console.error(err);process.exitCode=1});

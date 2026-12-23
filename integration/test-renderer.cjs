@@ -55,9 +55,20 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
   assert(has('/platforms/'));assert(has('/heart-full')&&has('/heart-empty'));assert(rects.some(a=>a[2]===8&&a[3]===16),'half heart clip');
   const pickup=gfx.getPickup().src;assert(draws.some(d=>d[0]===pickup));
   assert(texts.some(s=>s.includes('1/5')||s.includes('2/5')||s.includes('3/5')||s.includes('4/5')));
-  assert(texts.some(s=>s.includes('Pouvoir')));
+  assert(texts.some(s=>s.includes('Pouvoir')));assert(texts.some(s=>s.startsWith('Ennemis restants : ')));
   assert(draws.findIndex(d=>d[0].includes('/layers/05-'))>draws.findIndex(d=>d[0].includes('/sprites/')));
-  run('cameraOffset=2540;enemies.forEach(e=>e.health=0)');render();assert(has('/portal/'));assert(texts.includes('SORTIE'));
+  run('cameraOffset=2540;enemies.forEach(e=>e.health=0)');render();assert(has('/portal/'));assert(texts.includes('SORTIE'));assert(texts.includes('Portail ouvert !'));
+  function assertPortalRatio(){
+    const d=draws.find(d=>d[0].includes('/portal/')&&!d[0].includes('checkpoint'));
+    assert(d,'portal drawn');
+    const [x,y,w,h]=d.slice(-4), [sw,sh]=d.length===9?d.slice(3,5):actual[d[0]];
+    assert(Math.abs(w/h-sw/sh)<1e-9,'portal aspect ratio '+d[0]);
+    assert.equal(h,110);assert.equal(y,350);assert(Math.abs(x+w-run('worldWidth-25'))<1e-9);
+  }
+  assertPortalRatio();
+  run('levelElapsed+=0.2');render();assertPortalRatio();
+  run('enemies[0].health=1');render();assertPortalRatio();
+  run('enemies[0].health=0');render();assertPortalRatio();
   assert(draws.some(d=>d[0].includes('/layers/02-')&&d[1]===635));
   run('cameraOffset=levelHazards[currentLevelIndex][0].positionX-200;levelElapsed=levelHazards[currentLevelIndex][0].period-0.1-levelHazards[currentLevelIndex][0].offset');render();
   assert(draws.some(d=>d[0].includes('/hazards/')||d[0].includes('hacker-glitch-column')));
@@ -80,6 +91,7 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
     assert.equal(fills.length,0,'legacy hazard fill in level '+(i+1));
     assert.equal(outlines.length,0,'legacy hazard outline in level '+(i+1));
     if (phase > .1 || i !== 0) assert(has('/hazards/'));
+    if (i===1) assert(texts.includes(phase===0.1?'⚡':phase>=hazard.period-hazard.active?'DANGER !':'SAUTE !'));
     if (i===2) assert(has('/router-v01.webp'));
     if (i===3) assert(has('/emitter-'));
     if (i===0) assert(has('/02-ufo-scout.webp'));
@@ -121,6 +133,21 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
   }
   run('projectiles=[]');
   run("activePlayer.state='special';activePlayer.attack=.5;cameraOffset=0");render();assert(has('/effects/powers/'));
+  // Exercise the real E input and simulation, including state changes and blink.
+  if(run("activePlayer.id==='alex'")) for(const direction of [1,-1]) {
+    run(`activePlayer.cooldown=0;activePlayer.attack=0;activePlayer.direction=${direction};activePlayer.positionX=300;activePlayer.invulnerabilityTime=1.5;pressedKeys.clear();pressedKeys.add('e');updateGame(0);pressedKeys.clear();`);
+    render();assert(has('/powers/alex/release.png'));assert(rotations.some(r=>Math.abs(r+Math.PI/6)<.004));
+    const hand=draws.find(d=>d[0]==='assets/effects/powers/alex/release.png');
+    const geometry=JSON.parse(run(`JSON.stringify({x:activePlayer.positionX-cameraOffset+activePlayer.width*(${direction}<0?-.60:1.60),y:activePlayer.positionY+activePlayer.height*.45,h:activePlayer.height*1.35*.70*.80*(mokkaGraphics().getPowerEffect('alex','release').recommendedHeightRelativeToHero||1.28)})`));
+    assert(translations.some(([x,y])=>Math.abs(x-geometry.x)<.001&&Math.abs(y-geometry.y)<.001),'forward wrist anchor');
+    assert(Math.abs(hand[8]-geometry.h)<.001,'hand height reduced by another 20 percent from V3');
+    run('for(let i=0;i<6;i++)updateGame(.05);activePlayer.state="jump";');
+    render();assert(has('/powers/alex/release.png'));assert(rotations.some(r=>Math.abs(r-Math.PI/6)<.004));
+    run('for(let i=0;i<8;i++)updateGame(.05);');
+    render();assert(has('/powers/alex/release.png'));assert.equal(run('activePlayer.attack'),0);
+    run('for(let i=0;i<12;i++)updateGame(.05);');
+    render();assert(!has('/powers/alex/release.png'));
+  }
   for(const id of [['alien','mower','drone'],['vacuum','toaster','fridge'],['zombie','scooter','vr'],['hacker','printer','toilet']][i]){
     run('cameraOffset=0;projectiles=[];enemies.forEach(e=>e.health=0);{const e=enemies.find(e=>e.id==='+JSON.stringify(id)+');e.health=e.maxHealth;e.positionX=350;e.attackTargetX=450;e.attackTargetY=350;e.attackTargetFeet=460;releaseEnemyAttack(e,ENEMY_BEHAVIORS[e.id]);}');render();
     if(id==='vr') {
@@ -164,6 +191,21 @@ function render(){const before=snapshot();reset();run('renderGame()');assert.equ
  assert(has('assets/levels/5.png'));assert(has('/sprites/lord/'));assert(has('/sprites/alex/back')&&has('/sprites/coline/back'));assert(has('/shield'));
  assert.deepEqual(JSON.parse(run('JSON.stringify(battleState.actionRects)')),[[34,427],[302,427],[34,462],[302,462]].map(([positionX,positionY])=>({positionX,positionY,width:235,height:34})));
  assert(texts.includes('LORD MOKA  Nv. 5')&&texts.includes('PROCHAINE ATTAQUE')&&texts.includes('EQUIPE'));
+ assert(texts.includes('Impacts du bouclier : 0/3'));
+ assert(texts.includes('Pouvoir : annule la riposte'));
+ run('let savedHero=activePlayer;activePlayer=partner;partner=savedHero');render();assert(texts.includes('Pouvoir : brise le bouclier'));
+ run('partner=activePlayer;activePlayer=savedHero');render();
+ // Isolated impact checks, including shielded Alex and unchanged normal attacks.
+ for(const [hero,action,shield,expected] of [['alex',1,false,5],['alex',1,true,4],['coline',1,false,5],['coline',1,true,5],['alex',0,false,5],['coline',0,false,4],['alex',0,true,2]]) {
+   const damage=run(`(()=>{const a=activePlayer.id===${JSON.stringify(hero)}?activePlayer:partner;const b=enemies[0];b.health=100;bossShieldActive=${shield};battleState.shieldHits=0;battleState.payload={actor:a,actionIndex:${action}};applyBattleActionImpact();return 100-b.health})()`);
+   assert.equal(damage,expected,hero+' action '+action+' shield '+shield);
+ }
+ // Exercise the real action sequence from the initial 36 HP boss.
+ for(const [hero,shield,expected] of [['alex',true,4],['alex',false,5],['coline',true,5],['coline',false,5]]) {
+   const result=JSON.parse(run(`(()=>{startLevel(4);if(activePlayer.id!==${JSON.stringify(hero)})[activePlayer,partner]=[partner,activePlayer];bossShieldActive=${shield};battleState.actionIndex=1;const before=enemies[0].health;performBattleAction();for(let i=0;i<200&&battleState.phase==='playerWindup';i++)updateGame(.016);return JSON.stringify({damage:before-enemies[0].health,skip:battleState.payload.skipCounter,shield:bossShieldActive})})()`));
+   assert.equal(result.damage,expected);assert.equal(result.skip,hero==='alex');assert.equal(result.shield,hero==='alex'&&shield);
+ }
+ run('startLevel(4)');await gfx.prepareLevel(4);
  // The hand oscillates about a fixed wrist across the impact transition.
  run('battleState.resolving=true;battleState.phase="playerWindup";battleState.payload={actor:activePlayer.id==="alex"?activePlayer:partner,actionIndex:1,duration:2}');
  for(const [phase,remaining,angle] of [['playerWindup',.7,null],['playerWindup',.6,-Math.PI/6],['playerWindup',.3,Math.PI/6],['playerWindup',0,-Math.PI/6],['playerRecovery',.7,Math.PI/6],['playerRecovery',.41,-Math.PI/6],['playerRecovery',.3,null]]){

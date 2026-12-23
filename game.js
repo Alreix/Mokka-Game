@@ -392,8 +392,10 @@ function applyBattleActionImpact() {
       bossShieldActive = false;
       battleState.shieldHits = 0;
     }
-    const baseDamage = payload.actionIndex === 0 ? actorEntity.id === 'alex' ? 5 : 4 : colineSpecial ? 4 : 5;
-    const damage = bossShieldActive ? 2 : baseDamage;
+    const baseDamage = actorEntity.id === 'alex' ? 5 : 4;
+    const damage = payload.actionIndex === 1
+      ? (bossShieldActive ? 4 : 5)
+      : (bossShieldActive ? 2 : baseDamage);
     damageEnemy(boss, damage);
     boss.health = Math.max(0, boss.health);
     if (boss.health > 0) animateBattleActor(boss, 'hurt');
@@ -787,7 +789,7 @@ function updateGame(deltaTime) {
       ) {
         actorEntity.lives = Math.min(actorEntity.maxLives, actorEntity.lives + pickup.healing);
         pickup.collected = true;
-        showNotice('Un cœur récupéré !');
+        showNotice('Valise de soin récupérée !');
         actorEvent('world.health-kit', actorEntity, {effect: 'heal'}, [660, 0.12]);
         break;
       }
@@ -805,7 +807,8 @@ function updateGame(deltaTime) {
   if (mode !== 'play') return;
   if (activePlayer.positionX > worldWidth - 110) {
     if (enemies.some((enemyActor) => enemyActor.health > 0)) {
-      showNotice('Il reste des ennemis à neutraliser !');
+      const remaining = enemies.filter((enemyActor) => enemyActor.health > 0).length;
+      showNotice(`Portail verrouillé : ${remaining} ennemi${remaining > 1 ? 's' : ''} à neutraliser !`);
       activePlayer.positionX = worldWidth - 120;
     } else {
       emitGameEvent('world.portal-enter');

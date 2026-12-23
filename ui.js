@@ -47,7 +47,7 @@ function showLevelIntro(index) {
   let levelDefinition = levels[index];
   showMessageScreen(
     `${index + 1} — ${levelDefinition[0]}`,
-    `${index === 4 ? 'Alex et Coline' : levelDefinition[1] === 'alex' ? 'Alex' : 'Coline'}, à toi de jouer !\n${levelDefinition[3]}`,
+    `${index === 4 ? 'Alex et Coline, à vous de jouer !' : levelDefinition[1] === 'alex' ? 'Alex, à toi de jouer !' : 'Coline, à toi de jouer !'}\n${levelDefinition[3]}${index < 4 ? '\nÉlimine tous les ennemis pour ouvrir le portail de sortie.' : ''}${index === 0 ? '\nF : appuie plusieurs fois pour tirer. Les tirs sont horizontaux : saute pour atteindre les ennemis en hauteur.' : ''}`,
     [['C’est parti !', () => requestLevelStart(index)]],
     'level-intro',
   );
@@ -467,7 +467,7 @@ function showAnimatedCutscene(kind, next) {
   prepareOverlay('cinematic-screen', {intro:'Cinématique du réveillon', outro:'Cinématique de la trêve', post:'Transmission intergalactique'}[kind]);
   clearFeedback();
   stopMusic();
-  globalThis.MOKKA_AUDIO?.setScene('animated-' + kind, {carry:kind === 'outro' ? ['boss.death'] : []});
+  globalThis.MOKKA_AUDIO?.setScene('animated-' + kind, {carry:!film.mountVideo && kind === 'outro' ? ['boss.death'] : []});
   document.documentElement.classList.add('cinematic-active');
   document.body.classList.add('cinematic-active');
   let handle = null;
@@ -490,8 +490,9 @@ function showAnimatedCutscene(kind, next) {
     revealCinematicScreen();
   };
   try {
-    handle = film.mount(overlay, kind, finish, {
+    handle = (film.mountVideo || film.mount)(overlay, kind, finish, {
       start: () => playMusic('cutscene-' + kind),
+      sync: seconds => globalThis.MOKKA_AUDIO?.syncCutsceneMusic?.('cutscene-' + kind, seconds),
       pause: suspendAudio,
       resume: resumeAudio,
       cue: event => emitGameEvent('cutscene.' + event),

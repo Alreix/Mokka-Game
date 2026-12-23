@@ -60,16 +60,16 @@
     },
     "level5": {
       "path": "assets/audio/music/level5.ogg",
-      "bpm": 156,
-      "description": "Lord Moka — Le dernier assaut : orchestral hybride, tension, thème héroïque et climax",
-      "duration": 73.846145,
+      "description": "Musique orchestrale épique avec chœurs",
+      "duration": 82.808163,
       "loop": true,
-      "gain": 0.32,
+      "gain": 0.8,
       "hook": "audio.js playMusic(\"level5\")",
       "sampleRate": 44100,
       "channels": 2,
-      "title": "Le dernier assaut",
-      "composition": "Originale, 48 mesures en si mineur à 156 BPM ; rendu FluidSynth/TimGM6mb et percussion électronique de synthèse."
+      "title": "Heroic Glory Epic Music Loop",
+      "artist": "Sonican",
+      "source": "https://pixabay.com/music/choir-heroic-glory-epic-music-loop-201021/"
     },
     "ending": {
       "path": "assets/audio/music/ending.ogg",
