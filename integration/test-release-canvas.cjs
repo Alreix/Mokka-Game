@@ -14,11 +14,13 @@ fs.mkdirSync(report,{recursive:true});
 const manifest = JSON.parse(fs.readFileSync(path.join(root,'integration/image-optimization-manifest-v01.json')));
 const dims = new Map(manifest.files.map(f=>[f.path,[f.width,f.height]]));
 dims.set('assets/cover.jpg',[1024,1536]);
+for(const f of JSON.parse(fs.readFileSync(path.join(root,'integration/cutscene-image-manifest.json'))).files) dims.set(f.path,[f.width,f.height]);
 let pending=0,maxPending=0,logical=0,maxLogical=0,loaded=0,drawCount=0,clock=0,rafId=0;
 const requests=[],draws=[],warnings=[],media=[],listeners={},saved=new Map(),errors=[];
 class LocalImage {
   constructor(){this.complete=true;this.naturalWidth=0;this.naturalHeight=0;this.generation=0;this.native=null;this.active=false;}
   set src(src) {
+    if(src.startsWith('file:///mokka/'))src=src.slice('file:///mokka/'.length);
     if(this.active){logical--;this.active=false;}
     const id=++this.generation;this._src=src;this.complete=false;this.native=null;
     this.naturalWidth=this.naturalHeight=0;requests.push(src);
@@ -70,20 +72,21 @@ class Audio {
  pause(){this.paused=true;}removeAttribute(k){if(k==='src'){this.src='';this.disposed=true;}}load(){}
 }
 const canvas=elem('canvas'),overlay=elem('section');
+const document={documentElement:elem(),body:elem(),currentScript:{src:'file:///mokka/cutscenes.js'},querySelector:s=>s==='#game'?canvas:overlay,createElement:elem};
+overlay.ownerDocument=document;
 const window={Audio,matchMedia:()=>({matches:true}),setTimeout,clearTimeout,requestAnimationFrame:()=>++rafId,cancelAnimationFrame(){},
  removeEventListener(type,fn){listeners[type]=(listeners[type]||[]).filter(f=>f!==fn);},
  addEventListener(type,fn){(listeners[type]??=[]).push(fn);}};
-const realm=vm.createContext({Image:LocalImage,Audio,performance:{now:()=>clock},document:{documentElement:elem(),body:elem(),
- querySelector:s=>s==='#game'?canvas:overlay,createElement:elem},window,localStorage:{getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)},
+const realm=vm.createContext({Image:LocalImage,Audio,URL,matchMedia:window.matchMedia,HTMLButtonElement:class {},performance:{now:()=>clock},document,window,localStorage:{getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)},
  requestAnimationFrame:()=>++rafId,cancelAnimationFrame(){},setTimeout,clearTimeout,setInterval,clearInterval,
  console:{...console,warn:(...a)=>warnings.push(a)}});
 const run=code=>vm.runInContext(code,realm);
 run('Math.random=()=>.42');
 const scripts=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1]);
-assert.equal(scripts.length,10,'script list');
+assert.equal(scripts.length,11,'script list');
 for(const f of scripts)run(fs.readFileSync(path.join(root,f),'utf8'));
 const gfx=realm.MOKKA_ASSETS,audio=realm.MOKKA_AUDIO;
-const click=label=>{const find=e=>e.tag==='button'&&e.textContent===label?e:e.children?.map(find).find(Boolean);const b=find(overlay);assert(b,label);assert(!b.disabled);return b.click({});};
+const click=label=>{const find=e=>e.tag==='button'&&e.textContent===label?e:e.children?.map(find).find(Boolean);const b=find(overlay);assert(b,label);assert(!b.disabled);return b.click({preventDefault(){}});};
 const press=key=>{for(const cb of listeners.keydown||[])cb({key,code:key===' '?'Space':key,repeat:false,preventDefault(){}});};
 const release=key=>{for(const cb of listeners.keyup||[])cb({key,code:key===' '?'Space':key,preventDefault(){}});};
 const tick=(n=1,dt=.016)=>{for(let i=0;i<n;i++){clock+=dt*1000;run('updateGame('+dt+');pressedKeys.clear()');}};
@@ -94,7 +97,7 @@ const pass=s=>console.log('PASS '+s);
  assert.equal(run('mode'),'menu');
  await gfx.prepareMenu();assert.equal(gfx.stats().dimensionsMismatched.length,0);
  for(const fn of listeners.pointerdown||[])fn({isTrusted:true});
- click('Nouvelle partie');click('Passer l’introduction');assert.equal(saved.get('moka-level'),'0');
+ click('Nouvelle partie');click('Passer la scène');click('Passer l’introduction');assert.equal(saved.get('moka-level'),'0');
  for(let i=0;i<4;i++){
    await click('C’est parti !');assert.equal(run('mode'),'play');assert.equal(run('currentLevelIndex'),i);assert.equal(run('enemies.length'),12);
    assert.equal(gfx.stats().errors,0);
@@ -116,7 +119,7 @@ const pass=s=>console.log('PASS '+s);
    run('activePlayer.positionX=worldWidth-100;updateGame(0)');assert.equal(run('mode'),'play');assert.equal(run('activePlayer.positionX'),3380);
    render('niveau-'+(i+1)+'-portail-ferme');
    run('enemies.forEach(e=>damageEnemy(e,e.health));activePlayer.positionX=worldWidth-120;updateGame(0)');
-   assert.equal(run('enemies.filter(e=>e.health>0).length'),0);assert(run('notice.includes("sortie ouverte")'));render('niveau-'+(i+1)+'-portail-ouvert');
+   assert.equal(run('enemies.filter(e=>e.health>0).length'),0);assert(run('notice.includes("portail ouvert")'));render('niveau-'+(i+1)+'-portail-ouvert');
    run('activePlayer.positionX=worldWidth-100;updateGame(0)');
    assert.equal(run('mode'),'transition');assert.equal(saved.get('moka-level'),String(i+1));
    assert.equal(run('currentLevelIndex'),i+1);assert.equal(gfx.stats().scope,'level:'+(i+1));
@@ -152,8 +155,8 @@ const pass=s=>console.log('PASS '+s);
  }
  fs.writeFileSync(path.join(report,'boss-journey.json'),JSON.stringify(turns,null,2));
  assert.equal(run('enemies[0].health'),0,'boss should be defeated by legal turns');
- assert.equal(run('activeCinematic!==null'),true);assert.equal(audio.stats().scene,'ending');assert.equal(lastPhase,3);
- click('Passer le générique');assert.equal(audio.stats().scene,'victory');assert(run('activeCinematic===null'));
+ assert.equal(run('activeCinematic!==null'),true);assert.equal(audio.stats().scene,'animated-outro');assert.equal(lastPhase,3);
+ click('Passer la scène');click('Passer le générique');click('Passer la scène');click('Passer le message');assert.equal(audio.stats().scene,'victory');assert(run('activeCinematic===null'));
  pass('boss battu depuis 36 PV via '+turns.length+' tours réellement résolus, clavier, boucliers, 3 phases, pause/reprise et victoire; aucune injection du combat final');
  click('Menu');assert.equal(run('mode'),'menu');click('Continuer');assert.equal(run('currentLevelIndex'),4);assert.equal(saved.get('moka-level'),'4');
  await click('C’est parti !');assert.equal(run('mode'),'battle');
